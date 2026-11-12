@@ -4,26 +4,30 @@
 
 /* Color tokens as RGB triplets so Tailwind can apply opacity modifiers. */
 :root {
-  --bg: 242 247 249;
+  --bg: 248 245 255;
   --surface: 255 255 255;
-  --fg: 15 23 42;
-  --muted: 81 103 120;
-  --border: 206 221 229;
-  --accent: 15 118 110;
+  --fg: 36 28 48;
+  --muted: 105 87 128;
+  --border: 221 210 240;
+  --accent: 109 40 217;
   --accent-fg: 255 255 255;
-  --gold: 128 87 24;
+  --gold: 91 33 182;
+  --secondary: 139 92 246;
+  --accent-end: 124 58 237;
   color-scheme: light;
 }
 
 :root.dark {
-  --bg: 11 20 37;
-  --surface: 21 40 58;
-  --fg: 241 245 249;
-  --muted: 164 184 202;
-  --border: 48 70 88;
-  --accent: 20 184 166;
-  --accent-fg: 6 32 37;
-  --gold: 212 175 105;
+  --bg: 13 9 23;
+  --surface: 33 22 48;
+  --fg: 245 243 255;
+  --muted: 190 174 209;
+  --border: 80 58 109;
+  --accent: 139 92 246;
+  --accent-fg: 13 9 23;
+  --gold: 196 181 253;
+  --secondary: 196 181 253;
+  --accent-end: 167 139 250;
   color-scheme: dark;
 }
 
@@ -72,9 +76,12 @@
   body { overflow-wrap: anywhere; }
   button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   ::selection { background: rgb(var(--accent) / 0.3); }
-  /* Mint foregrounds keep small teal labels legible on navy glass. */
-  :root.dark .text-accent { color: #5EEAD4; }
-  :root.dark .bg-accent.text-accent-fg { color: #062025; }
+  /* Lavender foregrounds preserve contrast on midnight glass. */
+  :root.dark .text-accent { color: rgb(var(--secondary)); }
+  .bg-accent.text-accent-fg {
+    background-image: linear-gradient(120deg, rgb(var(--accent)), rgb(var(--accent-end)));
+    color: rgb(var(--accent-fg));
+  }
 }
 .hero-grid {
   background-image: linear-gradient(rgb(var(--accent) / 0.045) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--accent) / 0.045) 1px, transparent 1px);
