@@ -35,14 +35,14 @@ export default function ContentCard({ title, meta, description, to, index = 0, c
     </>
   );
 
-  const classes = 'group flex flex-col rounded-3xl glass-panel p-6 shadow-sm animate-fade-up transition duration-300';
+  const classes = 'group flex flex-col rounded-2xl glass-panel p-6 shadow-sm animate-fade-up transition duration-300';
 
   if (to) {
     return (
       <Link
         to={to}
         style={{ animationDelay: `${index * 60}ms` }}
-        className={`${classes} hover:-translate-y-1 hover:border-accent/50 hover:shadow-xl hover:shadow-accent/10`}
+        className={`${classes} hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-xl hover:shadow-accent/10`}
       >
         {body}
         <span className="mt-6 text-sm font-medium text-accent transition group-hover:translate-x-1">عرض ←</span>

@@ -26,7 +26,7 @@ export default function Layout() {
             <span className="hidden rounded-xl border border-accent/20 bg-accent/10 p-2 text-accent min-[480px]:block">
               <MedicalIcon className="h-5 w-5" />
             </span>
-            <span dir="ltr" className="text-xl font-extrabold tracking-tight text-accent">
+            <span dir="ltr" className="text-xl font-extrabold tracking-tight text-fg">
               MED26
             </span>
             <span className="hidden text-sm text-muted sm:inline">التعليم الطبي</span>

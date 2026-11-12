@@ -4,30 +4,30 @@
 
 /* Color tokens as RGB triplets so Tailwind can apply opacity modifiers. */
 :root {
-  --bg: 248 245 255;
+  --bg: 248 247 252;
   --surface: 255 255 255;
-  --fg: 36 28 48;
-  --muted: 105 87 128;
-  --border: 221 210 240;
-  --accent: 109 40 217;
+  --fg: 32 27 47;
+  --muted: 105 97 121;
+  --border: 225 220 235;
+  --accent: 101 77 186;
   --accent-fg: 255 255 255;
-  --gold: 91 33 182;
-  --secondary: 139 92 246;
-  --accent-end: 124 58 237;
+  --gold: 101 77 186;
+  --secondary: 101 77 186;
+  --accent-end: 120 100 216;
   color-scheme: light;
 }
 
 :root.dark {
-  --bg: 13 9 23;
-  --surface: 33 22 48;
-  --fg: 245 243 255;
-  --muted: 190 174 209;
-  --border: 80 58 109;
-  --accent: 139 92 246;
-  --accent-fg: 13 9 23;
-  --gold: 196 181 253;
-  --secondary: 196 181 253;
-  --accent-end: 167 139 250;
+  --bg: 12 10 20;
+  --surface: 23 19 34;
+  --fg: 244 242 250;
+  --muted: 166 157 185;
+  --border: 53 45 69;
+  --accent: 185 171 239;
+  --accent-fg: 255 255 255;
+  --gold: 185 171 239;
+  --secondary: 185 171 239;
+  --accent-end: 120 100 216;
   color-scheme: dark;
 }
 
@@ -37,8 +37,6 @@
   }
   body {
     min-height: 100vh;
-    background-image: radial-gradient(ellipse at 90% 0%, rgb(var(--accent) / 0.07), transparent 45%);
-    background-attachment: fixed;
     transition: background-color 0.3s ease, color 0.3s ease;
   }
   :focus-visible {
@@ -58,39 +56,38 @@
   }
 }
 
-@layer components {
-  .glass-panel {
-    @apply border border-border/70 bg-surface/80 shadow-glass backdrop-blur-xl;
-  }
-  .eyebrow {
-    @apply text-xs font-semibold tracking-[0.18em] text-accent;
-  }
-  .question-panel {
-    @apply rounded-3xl border border-border/70 bg-surface/60 p-5 shadow-glass sm:p-8;
-  }
-  .quiz-sticky {
-    @apply sticky top-16 z-10 rounded-2xl border border-border/70 bg-bg/95 p-4 backdrop-blur-xl;
-  }
-}
 @layer base {
-  body { overflow-wrap: anywhere; }
+  body { background-image: radial-gradient(ellipse at 80% 0%, rgb(var(--accent) / .045), transparent 48%); }
+  ::selection { background: rgb(var(--accent) / .25); }
   button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
-  ::selection { background: rgb(var(--accent) / 0.3); }
-  /* Lavender foregrounds preserve contrast on midnight glass. */
-  :root.dark .text-accent { color: rgb(var(--secondary)); }
-  .bg-accent.text-accent-fg {
-    background-image: linear-gradient(120deg, rgb(var(--accent)), rgb(var(--accent-end)));
-    color: rgb(var(--accent-fg));
-  }
+  button:not(:disabled):active, a:active { transform: translateY(1px); }
+  button, a { touch-action: manipulation; }
+  button:disabled { transform: none; }
+  .bg-accent { background-color: #7864D8; color: #fff; }
+  :root:not(.dark) .bg-accent { background-color: #654DBA; }
 }
-.hero-grid {
-  background-image: linear-gradient(rgb(var(--accent) / 0.045) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--accent) / 0.045) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse, black, transparent 72%);
+@layer components {
+  .eyebrow { color: rgb(var(--gold)); font-size: .7rem; font-weight: 500; letter-spacing: .08em; }
+  .icon-tile { display: grid; width: 42px; height: 42px; flex-shrink: 0; place-items: center; border: 1px solid rgb(var(--accent) / .17); border-radius: 13px; background: rgb(var(--accent) / .06); color: rgb(var(--accent)); }
+  .medical-copy { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; text-align: start; overflow-wrap: anywhere; line-height: 1.85; letter-spacing: .005em; }
+  .question-surface { max-width: 800px; margin-inline: auto; padding: clamp(20px, 4vw, 40px); border: 1px solid rgb(var(--border)); border-radius: 24px; background: rgb(var(--surface)); box-shadow: 0 16px 64px #00000008; }
+  .explanation-panel { border-inline-start: 3px solid rgb(var(--accent)); background: rgb(var(--accent) / .045); }
 }
-.medical-orbit { animation: orbit-float 9s ease-in-out infinite; }
-@keyframes orbit-float { 50% { transform: translateY(-12px) rotate(3deg); } }
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .medical-orbit { animation: none; }
+.landing { overflow: clip; }
+.hero-title { font-size: clamp(2.35rem, 4.3vw, 3.85rem); line-height: 1.65; letter-spacing: -.045em; }
+.medical-object { position: relative; display: flex; min-height: 450px; align-items: center; justify-content: center; direction: ltr; }
+.medical-object::before { content: ''; position: absolute; inset: 5%; background: radial-gradient(ellipse, #7864d825, transparent 68%); filter: blur(28px); }
+.specimen { position: relative; width: 330px; height: 390px; padding: 23px; border-radius: 30px; border: 1px solid rgb(var(--accent) / .25); background: linear-gradient(135deg, rgb(var(--accent) / .12), rgb(var(--surface) / .75) 48%, rgb(var(--accent) / .04)); box-shadow: inset 0 1px 0 rgb(var(--fg) / .12), 0 32px 80px #00000018; transform: rotate(-7deg); }
+.specimen-top, .specimen-bottom { display: flex; justify-content: space-between; align-items: center; color: rgb(var(--muted)); font: 9px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; letter-spacing: .16em; }
+.specimen-top span:first-child { font-size: 15px; font-weight: 700; color: rgb(var(--fg)); letter-spacing: -.05em; }
+.medical-sculpture { width: 100%; height: 275px; filter: drop-shadow(0 12px 16px #7864d820); }
+.specimen-index { font-size: 35px; font-weight: 200; letter-spacing: -.06em; color: rgb(var(--gold)); }
+.object-orbit { position: absolute; width: 420px; height: 420px; border: 1px solid rgb(var(--accent) / .09); border-radius: 50%; }
+.orbit-two { width: 510px; height: 510px; border-style: dashed; opacity: .45; }
+.object-caption { position: absolute; bottom: -14px; display: flex; align-items: center; gap: 12px; color: rgb(var(--muted)); font-size: 11px; direction: rtl; }
+@media (max-width: 1023px) { .hero-grid { gap: 18px; } .hero-grid > :first-child { text-align: center; } .hero-grid .eyebrow, .hero-grid .flex { justify-content: center; } .hero-grid p { margin-inline: auto; } .medical-object { min-height: 410px; } .specimen { width: 290px; height: 350px; } .medical-sculpture { height: 238px; } .object-caption { bottom: 0; } }
+@media (max-width: 480px) { .hero-title { font-size: 2.3rem; } .medical-object { min-height: 370px; } .specimen { width: 260px; height: 320px; } .medical-sculpture { height: 210px; } .object-orbit { width: 330px; height: 330px; } .orbit-two { width: 390px; height: 390px; } }
+@layer components {
+  .glass-panel { @apply border border-border/80 bg-surface/90 shadow-glass; }
+  .quiz-sticky { @apply sticky top-16 z-10 rounded-2xl border border-border bg-bg/95 p-4 backdrop-blur-xl; }
 }

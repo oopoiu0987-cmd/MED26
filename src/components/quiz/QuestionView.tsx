@@ -1,15 +1,13 @@
 import type { AnswerResult } from '../../lib/quiz';
-
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+import MedicalIcon from '../MedicalIcon';
+import { answerLetter } from '../../lib/typography';
 
 interface Props {
   index: number;
   total: number;
   body: string;
   choices: string[];
-  /** Chosen option (exam: always shown; study: shown with feedback). */
   selected: number | null;
-  /** Feedback result; null while the question is unanswered or in exam mode. */
   result: AnswerResult | null;
   showFeedback: boolean;
   bookmarked?: boolean;
@@ -18,111 +16,33 @@ interface Props {
   disabled?: boolean;
 }
 
-/** One question with its choices. Study mode colours the answer; exam mode only marks the selection. */
-export default function QuestionView({
-  index,
-  total,
-  body,
-  choices,
-  selected,
-  result,
-  showFeedback,
-  bookmarked,
-  onBookmark,
-  onChoose,
-  disabled,
-}: Props) {
+/** Shared question surface: feedback remains hidden throughout an active exam. */
+export default function QuestionView({ index, total, body, choices, selected, result, showFeedback, bookmarked, onBookmark, onChoose, disabled }: Props) {
   const locked = disabled || (showFeedback && result !== null);
-
-  const choiceClass = (i: number) => {
-    const base =
-      'group flex w-full items-start gap-4 rounded-2xl border px-4 py-4 text-start transition duration-200 disabled:cursor-default';
-    if (showFeedback && result) {
-      if (i === result.correctIndex) return `${base} border-emerald-500/60 bg-emerald-500/10`;
-      if (i === selected) return `${base} border-rose-500/60 bg-rose-500/10`;
-      return `${base} border-border bg-surface text-muted`;
-    }
-    if (selected === i) return `${base} border-accent bg-accent/10 ring-2 ring-accent/30`;
-    return `${base} border-border bg-surface hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-md`;
-  };
-
   return (
-    <article className="question-panel space-y-6 animate-fade-up">
-      <header className="flex items-center justify-between gap-4 text-sm text-muted">
-        <span className="font-medium tabular-nums">
-          السؤال <span className="text-fg">{index + 1}</span> من {total}
-        </span>
-        {onBookmark && (
-          <button
-            type="button"
-            onClick={onBookmark}
-            aria-pressed={Boolean(bookmarked)}
-            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-              bookmarked ? 'border-gold/50 bg-gold/10 text-gold' : 'border-border hover:text-fg'
-            }`}
-          >
-            <span aria-hidden="true">{bookmarked ? '★' : '☆'}</span>
-            {bookmarked ? 'محفوظ' : 'حفظ'}
-          </button>
-        )}
+    <article className="question-surface space-y-7" aria-busy={Boolean(disabled)}>
+      <header className="flex items-center justify-between gap-4 border-b border-border pb-5 text-xs text-muted">
+        <span className="font-medium tabular-nums">السؤال <span className="mx-1 text-base text-fg">{String(index + 1).padStart(2, '0')}</span> / {total}</span>
+        {onBookmark && <button type="button" onClick={onBookmark} aria-pressed={Boolean(bookmarked)} className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition ${bookmarked ? 'border-accent/50 bg-accent/10 text-accent' : 'border-border hover:border-accent/50 hover:text-fg'}`}><MedicalIcon kind="bookmark" className="h-4 w-4" />{bookmarked ? 'محفوظ' : 'حفظ السؤال'}</button>}
       </header>
-
-      <p dir="auto" className="whitespace-pre-line text-start text-xl font-medium leading-[1.9] sm:text-2xl">
-        {body}
-      </p>
-
+      <p dir="auto" className="medical-copy whitespace-pre-line text-xl font-medium sm:text-[23px]">{body}</p>
       <ul className="grid gap-3" role="list">
-        {choices.map((choice, i) => (
-          <li key={i}>
-            <button
-              type="button"
-              disabled={locked}
-              aria-pressed={selected === i}
-              onClick={() => onChoose(i)}
-              className={choiceClass(i)}
-            >
-              <span
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-border bg-bg text-sm font-semibold"
-                dir="ltr"
-                aria-hidden="true"
-              >
-                {LETTERS[i] ?? i + 1}
-              </span>
-              <span dir="auto" className="min-w-0 flex-1 pt-1 text-start leading-relaxed">
-                {choice}
-              </span>
-              {showFeedback && result && (i === result.correctIndex || i === selected) && (
-                <span className="shrink-0 pt-1 text-xs font-semibold">
-                  {i === result.correctIndex ? '✓ صحيحة' : '× إجابتك'}
-                </span>
-              )}
-              {!showFeedback && selected === i && (
-                <span className="pt-1 text-accent" aria-hidden="true">
-                  ●
-                </span>
-              )}
-            </button>
-          </li>
-        ))}
+        {choices.map((choice, i) => {
+          const correct = showFeedback && result && i === result.correctIndex;
+          const wrong = showFeedback && result && i === selected && !correct;
+          const active = selected === i;
+          const state = correct ? 'border-emerald-600/60 bg-emerald-500/[0.07]' : wrong ? 'border-rose-600/60 bg-rose-500/[0.07]' : active ? 'border-accent bg-accent/[0.07] ring-1 ring-accent/30' : 'border-border bg-bg/40 enabled:hover:border-accent/60 enabled:hover:bg-accent/[0.04]';
+          return <li key={i}><button type="button" dir="auto" disabled={locked} aria-pressed={active} onClick={() => onChoose(i)} className={`medical-copy flex w-full items-start gap-4 rounded-xl border p-4 text-base transition duration-150 disabled:cursor-default ${state}`}>
+            <span aria-hidden="true" className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border text-xs font-semibold ${active || correct ? 'border-accent/30 bg-accent/10 text-accent' : 'border-border text-muted'}`}>{answerLetter(body, i)}</span>
+            <span className="min-w-0 flex-1">{choice}</span>
+            {(correct || wrong) && <span className={`flex items-center gap-1 self-center text-xs ${correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}><MedicalIcon kind={correct ? 'check' : 'close'} className="h-4 w-4 shrink-0" /><span className="sr-only">{correct ? 'الإجابة الصحيحة' : 'إجابتك غير صحيحة'}</span></span>}
+          </button></li>;
+        })}
       </ul>
-
-      {showFeedback && result && (
-        <div role="status" className="space-y-3 rounded-2xl glass-panel p-5 animate-fade-up">
-          <p
-            className={`font-semibold ${result.isCorrect ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}
-          >
-            {result.isCorrect ? 'إجابة صحيحة' : 'إجابة غير صحيحة'}
-          </p>
-          {result.explanation && (
-            <div>
-              <p className="mb-1 text-sm font-semibold text-gold">الشرح</p>
-              <p dir="auto" className="whitespace-pre-line text-start leading-loose text-fg/85">
-                {result.explanation}
-              </p>
-            </div>
-          )}
-        </div>
-      )}
+      {showFeedback && result && <section role="status" className="explanation-panel space-y-4 rounded-xl p-5 sm:p-6">
+        <p className={`flex items-center gap-2 text-sm font-semibold ${result.isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}><MedicalIcon kind={result.isCorrect ? 'check' : 'close'} />{result.isCorrect ? 'إجابة صحيحة' : 'إجابة غير صحيحة'}</p>
+        {result.explanation && <div className="border-t border-border pt-4"><h2 className="mb-3 text-xs font-semibold text-gold">الشرح والتفسير</h2><p dir="auto" className="medical-copy whitespace-pre-line text-base text-fg/85">{result.explanation}</p></div>}
+      </section>}
     </article>
   );
 }

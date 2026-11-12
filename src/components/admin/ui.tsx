@@ -6,8 +6,8 @@ export const inputCls =
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-fg shadow-md shadow-accent/20 hover:-translate-y-0.5',
-  secondary: 'glass-panel text-fg hover:border-accent/60 hover:text-accent',
+  primary: 'bg-accent text-accent-fg shadow-md shadow-accent/20 hover:brightness-110',
+  secondary: 'border border-border bg-surface text-fg hover:border-accent/60 hover:text-accent',
   danger: 'border border-red-500/40 bg-red-500/10 text-red-700 hover:bg-red-500/15 dark:text-red-300',
   ghost: 'text-muted hover:text-fg',
 };
@@ -23,7 +23,7 @@ export function ActionButton({
     <button
       {...rest}
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-full font-semibold transition duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`inline-flex items-center justify-center gap-2 min-h-10 rounded-xl font-semibold transition duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
         size === 'sm' ? 'px-4 py-2 text-xs' : 'px-5 py-2.5 text-sm'
       } ${variants[variant]} ${className}`}
     />

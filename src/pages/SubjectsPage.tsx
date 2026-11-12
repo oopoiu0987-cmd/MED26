@@ -11,7 +11,8 @@ export default function SubjectsPage() {
 
   return (
     <>
-      <PageHeader title="المواد" description="اختر مادة للاطلاع على دروسها وبنوك أسئلتها." />
+      <p className="eyebrow mb-4">مكتبتك الدراسية</p>
+      <PageHeader title="مساحتك للتعلّم" description="اختر مادة للاطلاع على دروسها وبنوك أسئلتها." />
 
       {loading && <SkeletonList />}
 

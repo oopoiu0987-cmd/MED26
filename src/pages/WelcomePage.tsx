@@ -4,74 +4,44 @@ import MedicalIcon from '../components/MedicalIcon';
 
 export default function WelcomePage() {
   return (
-    <section className="relative -mx-4 -my-8 flex min-h-[calc(100dvh-4rem)] flex-col justify-center overflow-hidden px-6 py-16 sm:-mx-6 sm:-my-12 sm:px-8 lg:-mx-8 lg:px-12">
-      <div aria-hidden="true" className="hero-grid pointer-events-none absolute inset-0" />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -start-32 top-10 h-96 w-96 rounded-full bg-accent/10 blur-[100px]"
-      />
+    <section className="landing relative isolate">
       <Watermark />
-      <div className="relative z-10 grid items-center gap-12 lg:grid-cols-[1.25fr_1fr]">
-        <div className="max-w-2xl animate-fade-up">
-          <p className="mb-7 inline-flex items-center gap-3 rounded-full border border-accent/25 bg-accent/5 px-4 py-2 text-xs font-medium text-accent">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" /> بوابتك للتعلّم الطبي
-          </p>
-          <p dir="ltr" className="mb-5 text-start text-xs font-semibold tracking-[0.3em] text-muted">
-            MED26 / MEDICAL EDUCATION
-          </p>
-          <h1 className="text-balance text-4xl font-bold leading-[1.65] tracking-tight sm:text-5xl sm:leading-[1.6]">
-            أهلاً بكم في بوابة قناة التجميعات والتدريبات
-          </h1>
-          <p className="mt-6 max-w-lg text-base leading-loose text-muted">
-            مساحة تجمع موادك وأسئلتك وشروحك. تعلّم بتركيز، اختبر فهمك، وتابع تقدّمك خطوة بخطوة.
-          </p>
-          <div className="mt-9 flex flex-wrap items-center gap-4">
-            <Button to="/entry" className="min-w-40">
-              ابدأ <span aria-hidden="true">←</span>
-            </Button>
-            <Button to="/subjects" variant="ghost">
-              استكشف المواد
-            </Button>
+      <div className="hero-grid relative z-10 grid items-center gap-12 py-12 lg:grid-cols-2 lg:gap-16 lg:py-20">
+        <div className="animate-fade-up">
+          <p className="eyebrow mb-7 flex items-center gap-3"><span className="h-px w-8 bg-accent" />مساحةٌ لفهمٍ أعمق</p>
+          <h1 className="hero-title text-balance font-semibold">كل سؤال خطوة.<br /><span className="text-gold">وكل فهمٍ فارق.</span></h1>
+          <p className="mt-6 max-w-md text-base leading-loose text-muted sm:text-lg">بوابتك للتجميعات والتدريبات الطبية. ادرس بتركيز، اختبر معرفتك، وارجع إلى الشرح لتبني فهماً يدوم.</p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <Button to="/entry">ابدأ رحلة التعلّم <MedicalIcon kind="arrow" /></Button>
+            <Button to="/subjects" variant="secondary">استكشف المواد</Button>
           </div>
-          <p className="mt-6 text-xs leading-loose text-muted">حساب Google لحفظ تقدّمك، أو متابعة مباشرة كضيف.</p>
+          <p className="mt-5 text-xs leading-relaxed text-muted">تصفح كضيف، أو سجّل الدخول لحفظ تقدمك.</p>
         </div>
-        <div
-          aria-hidden="true"
-          className="relative mx-auto hidden aspect-square w-full max-w-[390px] items-center justify-center sm:flex"
-        >
-          <div className="absolute inset-4 rounded-full border border-accent/10" />
-          <div className="absolute inset-12 rounded-full border border-dashed border-accent/20" />
-          <div className="absolute inset-20 rounded-full bg-accent/5" />
-          <div className="medical-orbit glass-panel relative grid h-40 w-40 place-items-center rounded-[2.5rem] text-accent shadow-2xl shadow-accent/10">
-            <MedicalIcon className="h-24 w-24" />
+        <div className="medical-object animate-fade-in" aria-hidden="true">
+          <div className="object-orbit orbit-one" /><div className="object-orbit orbit-two" />
+          <div className="specimen">
+            <div className="specimen-top"><span>MED26</span><span>LEARNING / REFINED</span></div>
+            <svg className="medical-sculpture" viewBox="0 0 320 300" fill="none">
+              <defs>
+                <linearGradient id="glass" x1="68" y1="25" x2="255" y2="280" gradientUnits="userSpaceOnUse"><stop stopColor="#E5DCFF" stopOpacity=".75" /><stop offset=".45" stopColor="#7864D8" stopOpacity=".22" /><stop offset="1" stopColor="#B9ABEF" stopOpacity=".55" /></linearGradient>
+                <linearGradient id="edge" x1="60" y1="50" x2="260" y2="260"><stop stopColor="#F4F2FA" stopOpacity=".8" /><stop offset="1" stopColor="#7864D8" stopOpacity=".1" /></linearGradient>
+              </defs>
+              <path d="M130 36h60v78h78v60h-78v78h-60v-78H52v-60h78V36Z" fill="url(#glass)" stroke="url(#edge)" strokeWidth="1.2" />
+              <path d="m130 36 23-16h60v78h78v60l-23 16M190 114l23-16M190 174l23-16h78M190 252l23-16v-78" stroke="#B9ABEF" strokeOpacity=".4" />
+              <path d="M52 145h58l18-23 23 48 22-34 14 9h81" stroke="#EEE8FF" strokeWidth="1.5" />
+              <circle cx="151" cy="170" r="4" fill="#E7DFFF" />
+            </svg>
+            <div className="specimen-bottom"><span>KNOWLEDGE.<br />WITH CLARITY.</span><span className="specimen-index">26</span></div>
           </div>
-          <div className="glass-panel absolute start-0 top-10 flex items-center gap-3 rounded-2xl p-4 text-sm">
-            <MedicalIcon kind="book" />
-            <span>تعلّم بعمق</span>
-          </div>
-          <div className="glass-panel absolute bottom-10 end-0 flex items-center gap-3 rounded-2xl p-4 text-sm">
-            <MedicalIcon kind="brain" />
-            <span>اختبر فهمك</span>
-          </div>
-          <span className="absolute bottom-6 start-12 text-[10px] tracking-[0.25em] text-muted" dir="ltr">
-            LEARN. PRACTICE. PROGRESS.
-          </span>
+          <div className="object-caption"><span className="h-px w-8 bg-border" />التفاصيل تصنع الفهم<span className="h-px w-8 bg-border" /></div>
         </div>
       </div>
-      <div className="relative mt-14 grid gap-5 border-t border-border/60 pt-7 sm:grid-cols-3 lg:mt-16">
+      <div className="relative z-10 grid gap-6 border-t border-border py-8 sm:grid-cols-3 sm:gap-8">
         {[
-          ['01', 'دراسة بفهم', 'أسئلة تفاعلية مع التصحيح والشرح.'],
-          ['02', 'تدريب بثقة', 'اختبر معلوماتك في بيئة تساعدك على التركيز.'],
-          ['03', 'مراجعة بتركيز', 'ارجع لأخطائك وأسئلتك المحفوظة.'],
-        ].map(([number, title, text]) => (
-          <div key={number} className="flex gap-4">
-            <span className="shrink-0 pt-1 font-mono text-xs text-accent">{number}</span>
-            <div>
-              <h2 className="text-sm font-semibold">{title}</h2>
-              <p className="mt-1 text-xs leading-loose text-muted">{text}</p>
-            </div>
-          </div>
-        ))}
+          { icon: 'book' as const, title: 'ادرس بإيقاعك', text: 'أسئلة وشروح واضحة، خطوة بخطوة.' },
+          { icon: 'pulse' as const, title: 'اختبر فهمك', text: 'تجربة امتحان مركّزة لمراجعة معرفتك.' },
+          { icon: 'layers' as const, title: 'تعمّق بثقة', text: 'ارجع للمحفوظات وراجع ما يحتاج اهتمامك.' },
+        ].map((item) => <div key={item.title} className="flex items-start gap-4"><span className="icon-tile"><MedicalIcon kind={item.icon} /></span><div><h2 className="text-sm font-semibold">{item.title}</h2><p className="mt-2 text-xs leading-relaxed text-muted">{item.text}</p></div></div>)}
       </div>
     </section>
   );

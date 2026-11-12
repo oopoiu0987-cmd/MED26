@@ -1,3 +1,4 @@
+import { answerLetter } from '../../lib/typography';
 import { Link, useParams } from 'react-router-dom';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import EmptyState from '../../components/EmptyState';
@@ -8,8 +9,6 @@ import { getBank } from '../../lib/catalog';
 import { useLearning } from '../../lib/learning';
 import { getDeepDive } from '../../lib/quiz';
 import { useAsync } from '../../lib/useAsync';
-
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 /** Deep Dive: every question with its answer and explanation. Requires sign-in. */
 export default function DeepDivePage() {
@@ -63,13 +62,13 @@ export default function DeepDivePage() {
       {items.data && items.data.length > 0 && (
         <ol className="space-y-5">
           {items.data.map((item, i) => (
-            <li key={item.questionId} className="space-y-5 rounded-3xl glass-panel p-6 shadow-sm animate-fade-up">
+            <li key={item.questionId} className="space-y-5 rounded-3xl border border-border bg-surface p-6 shadow-sm animate-fade-up">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-4">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent/10 text-sm font-semibold text-accent">
                     {i + 1}
                   </span>
-                  <p dir="auto" className="text-start whitespace-pre-line text-xl font-medium leading-loose">{item.body}</p>
+                  <p dir="auto" className="medical-copy whitespace-pre-line text-lg font-medium leading-loose">{item.body}</p>
                 </div>
                 <ActionButton
                   size="sm"
@@ -84,21 +83,21 @@ export default function DeepDivePage() {
                 {item.choices.map((choice, c) => (
                   <li
                     key={c}
-                    className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm ${
+                    dir="auto" className={`medical-copy flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm ${
                       c === item.correctIndex
                         ? 'border-emerald-500/60 bg-emerald-500/10'
                         : 'border-border text-muted'
                     }`}
                   >
-                    <span className="font-semibold">{LETTERS[c] ?? c + 1}</span>
-                    <span dir="auto" className="text-start leading-relaxed">{choice}</span>
+                    <span className="font-semibold">{answerLetter(item.body, c)}</span>
+                    <span dir="auto" className="medical-copy flex-1">{choice}</span>
                   </li>
                 ))}
               </ul>
               {item.explanation && (
-                <div className="rounded-2xl border border-accent/20 bg-accent/5 p-5">
-                  <p className="mb-1 text-sm font-semibold text-gold">الشرح</p>
-                  <p dir="auto" className="whitespace-pre-line text-start leading-loose text-fg/85">{item.explanation}</p>
+                <div className="explanation-panel rounded-xl p-5">
+                  <p className="mb-3 text-xs font-semibold text-gold">الشرح والتفسير</p>
+                  <p dir="auto" className="medical-copy whitespace-pre-line leading-loose text-muted">{item.explanation}</p>
                 </div>
               )}
             </li>

@@ -4,7 +4,7 @@ export default function Watermark() {
     <span
       aria-hidden="true"
       dir="ltr"
-      className="pointer-events-none absolute inset-0 flex select-none items-center justify-center overflow-hidden whitespace-nowrap text-[min(38vw,30rem)] font-extrabold leading-none tracking-tighter text-accent/[0.07] animate-fade-in"
+      className="pointer-events-none absolute inset-0 flex select-none items-center justify-center overflow-hidden whitespace-nowrap text-[min(38vw,30rem)] font-extrabold leading-none tracking-tighter text-fg/[0.035] animate-fade-in"
     >
       MED26
     </span>

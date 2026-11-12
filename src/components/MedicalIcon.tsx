@@ -1,5 +1,10 @@
-type Kind = 'pulse' | 'heart' | 'brain' | 'book' | 'lab';
+type Kind = 'pulse' | 'heart' | 'brain' | 'book' | 'lab' | 'arrow' | 'bookmark' | 'check' | 'close' | 'layers';
 const paths: Record<Kind, string> = {
+  arrow: 'M19 12H5m6-6-6 6 6 6',
+  bookmark: 'M6 3h12v18l-6-4-6 4V3Z',
+  check: 'm5 12 4 4L19 6',
+  close: 'm6 6 12 12M6 18 18 6',
+  layers: 'm12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5',
   pulse: 'M2 12h5l3-8 4 16 3-8h5',
   heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z',
   brain:
