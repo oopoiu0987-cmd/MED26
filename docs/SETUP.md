@@ -12,6 +12,7 @@ Open **Supabase Dashboard → SQL Editor → New query** and run, in order:
 1. `supabase/migrations/0001_schema.sql`
 2. `supabase/migrations/0002_rls.sql`
 3. `supabase/migrations/0003_storage.sql`
+4. `supabase/migrations/0004_admin.sql` (Phase 4: admin import function and PDF path check; additive only)
 
 Each file runs in one transaction-safe batch. Re-running a file fails on existing objects, so run each once.
 
@@ -38,13 +39,27 @@ Each file runs in one transaction-safe batch. Re-running a file fails on existin
    ```
    Run this while signed in as the owner (`auth.uid()` must be the owner), e.g. from the app in a later phase.
 
-## 5. Hosting
-- Set the same two `VITE_` variables in the host's environment settings.
-- Configure a single-page-app fallback so `/subjects/...` loads `index.html` on refresh.
+## 5. Admin dashboard (Phase 4)
+- Open `/admin` while signed in as the owner or an admin. Students and guests see "غير مصرح".
+- Content flow: Subjects → Lessons → Question banks → (PDF upload, JSON import, question editor).
+- Publish a bank only after it has at least one question or a PDF. Subjects, lessons, and banks are hidden
+  from students until each level is published.
+- Owner only: **الإداريون** tab to grant or revoke the admin role. Role changes go through `set_user_role`.
+- Deleting a subject, lesson, or bank also deletes its questions, and student progress and bookmarks on them.
+  The dashboard asks for confirmation first.
+- If a storage deletion fails after the database row is removed, the dashboard shows a warning. The orphaned
+  file can be deleted in **Storage → question-pdfs** in the Supabase dashboard.
+
+## 6. Hosting
+- Set the same two `VITE_` variables in the host's environment settings (Netlify: Site configuration → Environment variables).
+- Redeploy after changing environment variables. Content changes do not need a redeploy.
+- The SPA fallback (`public/_redirects`) lets `/subjects/...` and `/admin/...` load `index.html` on refresh.
 
 ## Security notes
 - Guests can read published content only. Guest progress stays in the browser.
 - Students can read their own progress, bookmarks, and attempts only.
 - Staff (owner and admins) manage content. Only the owner manages roles.
+- Admins cannot change roles; the owner cannot change their own role or create a second owner.
+- Uploads and PDFs are private. Students get short-lived signed URLs only for published banks.
 - Known limitation: correct answers are readable with the question row. Before exams are enforced,
   move `correct_index` and `explanation` into a staff-only table.

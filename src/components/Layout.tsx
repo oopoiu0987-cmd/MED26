@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
+import { useAuth } from '../lib/auth';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-full px-4 py-2 text-sm font-medium transition ${
@@ -7,6 +8,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   }`;
 
 export default function Layout() {
+  const { isStaff, ready } = useAuth();
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-20 border-b border-border/70 bg-bg/80 backdrop-blur-md">
@@ -22,6 +24,11 @@ export default function Layout() {
               <NavLink to="/subjects" className={navClass}>
                 المواد
               </NavLink>
+              {ready && isStaff && (
+                <NavLink to="/admin" className={navClass}>
+                  الإدارة
+                </NavLink>
+              )}
               <NavLink to="/entry" className={navClass}>
                 الدخول
               </NavLink>

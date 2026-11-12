@@ -1,0 +1,28 @@
+import PageHeader from '../../components/PageHeader';
+import ContentCard from '../../components/ContentCard';
+import { useAuth } from '../../lib/auth';
+
+export default function AdminHome() {
+  const { role } = useAuth();
+  return (
+    <>
+      <PageHeader title="لوحة الإدارة" description="إدارة المواد والدروس وبنوك الأسئلة، ونشرها للطلاب." />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ContentCard
+          title="المحتوى"
+          description="إنشاء المواد والدروس وبنوك الأسئلة، ورفع ملفات PDF واستيراد JSON."
+          to="/admin/subjects"
+          index={0}
+        />
+        {role === 'owner' && (
+          <ContentCard
+            title="الإداريون"
+            description="منح صلاحية المشرف أو سحبها. متاح للمالك فقط."
+            to="/admin/team"
+            index={1}
+          />
+        )}
+      </div>
+    </>
+  );
+}
