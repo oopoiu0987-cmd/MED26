@@ -253,7 +253,7 @@ interface BankRow {
   sort_order: number;
   is_published: boolean;
   pdf_path: string | null;
-  questions: { count: number }[];
+  question_count: number;
 }
 
 const toBank = (r: BankRow): AdminBank => ({
@@ -264,10 +264,10 @@ const toBank = (r: BankRow): AdminBank => ({
   sortOrder: r.sort_order,
   isPublished: r.is_published,
   pdfPath: r.pdf_path,
-  questionCount: r.questions?.[0]?.count ?? 0,
+  questionCount: r.question_count ?? 0,
 });
 
-const BANK_COLUMNS = 'id, lesson_id, title, description, sort_order, is_published, pdf_path, questions(count)';
+const BANK_COLUMNS = 'id, lesson_id, title, description, sort_order, is_published, pdf_path, question_count';
 
 export async function listAdminBanks(lessonId: string): Promise<AdminBank[]> {
   const { data, error } = await client()
