@@ -3,10 +3,14 @@
 import { supabase } from './supabase';
 import { PDF_BUCKET } from './pdfRules';
 
-/** Returns a signed URL valid for `expiresIn` seconds, or null if the PDF is not accessible. */
-export async function getBankPdfUrl(pdfPath: string, expiresIn = 300): Promise<string | null> {
+/**
+ * Returns a signed URL valid for `expiresIn` seconds, or null if the PDF is not accessible.
+ * Pass `downloadName` to make the browser save the file instead of showing it.
+ */
+export async function getBankPdfUrl(pdfPath: string, expiresIn = 300, downloadName?: string): Promise<string | null> {
   if (!supabase) return null;
-  const { data, error } = await supabase.storage.from(PDF_BUCKET).createSignedUrl(pdfPath, expiresIn);
+  const options = downloadName ? { download: downloadName } : undefined;
+  const { data, error } = await supabase.storage.from(PDF_BUCKET).createSignedUrl(pdfPath, expiresIn, options);
   if (error) return null;
   return data.signedUrl;
 }

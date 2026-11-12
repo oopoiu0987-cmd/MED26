@@ -114,3 +114,41 @@ export async function listBanks(lessonId: string): Promise<QuestionBank[]> {
   if (error) throw error;
   return ((data ?? []) as BankRow[]).map(toBank);
 }
+
+export interface BankDetail {
+  id: string;
+  lessonId: string;
+  title: string;
+  description?: string;
+  pdfPath: string | null;
+  questionCount: number;
+}
+
+interface BankDetailRow {
+  id: string;
+  lesson_id: string;
+  title: string;
+  description: string | null;
+  pdf_path: string | null;
+  questions: { count: number }[];
+}
+
+export async function getBank(bankId: string): Promise<BankDetail | null> {
+  if (!supabase || !isId(bankId)) return null;
+  const { data, error } = await supabase
+    .from('question_banks')
+    .select('id, lesson_id, title, description, pdf_path, questions(count)')
+    .eq('id', bankId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const r = data as BankDetailRow;
+  return {
+    id: r.id,
+    lessonId: r.lesson_id,
+    title: r.title,
+    description: r.description ?? undefined,
+    pdfPath: r.pdf_path,
+    questionCount: r.questions?.[0]?.count ?? 0,
+  };
+}

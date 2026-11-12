@@ -383,34 +383,35 @@ const toQuestion = (r: QuestionRow): AdminQuestion => ({
   explanation: r.explanation ?? '',
 });
 
-const questionPayload = (d: DraftQuestion) => ({
-  body: d.body,
-  choices: d.choices,
-  correct_index: d.correctIndex,
-  explanation: d.explanation || null,
-});
-
 export async function listQuestions(bankId: string): Promise<AdminQuestion[]> {
-  const { data, error } = await client()
-    .from('questions')
-    .select('id, bank_id, position, body, choices, correct_index, explanation')
-    .eq('bank_id', bankId)
-    .order('position')
-    .order('created_at');
+  // Answers come back only through this staff-only RPC (see migration 0005).
+  const { data, error } = await client().rpc('staff_list_questions', { p_bank_id: bankId });
   if (error) throw error;
   return ((data ?? []) as QuestionRow[]).map(toQuestion);
 }
 
 export async function createQuestion(bankId: string, d: DraftQuestion): Promise<void> {
-  const position = await nextOrder('questions', 'position', { column: 'bank_id', value: bankId });
-  const { error } = await client()
-    .from('questions')
-    .insert({ bank_id: bankId, position, ...questionPayload(d) });
+  const { error } = await client().rpc('staff_save_question', {
+    p_bank_id: bankId,
+    p_question_id: null,
+    p_body: d.body,
+    p_choices: d.choices,
+    p_correct_index: d.correctIndex,
+    p_explanation: d.explanation,
+  });
   if (error) throw error;
 }
 
-export async function updateQuestion(id: string, d: DraftQuestion): Promise<void> {
-  await updateRow('questions', id, questionPayload(d));
+export async function updateQuestion(id: string, bankId: string, d: DraftQuestion): Promise<void> {
+  const { error } = await client().rpc('staff_save_question', {
+    p_bank_id: bankId,
+    p_question_id: id,
+    p_body: d.body,
+    p_choices: d.choices,
+    p_correct_index: d.correctIndex,
+    p_explanation: d.explanation,
+  });
+  if (error) throw error;
 }
 
 /**

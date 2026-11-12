@@ -13,6 +13,11 @@ import NotFoundPage from './pages/NotFoundPage';
 import SubjectPage from './pages/SubjectPage';
 import SubjectsPage from './pages/SubjectsPage';
 import WelcomePage from './pages/WelcomePage';
+import BankPage from './pages/quiz/BankPage';
+import StudyPage from './pages/quiz/StudyPage';
+import ExamPage from './pages/quiz/ExamPage';
+import ReviewPage from './pages/quiz/ReviewPage';
+import DeepDivePage from './pages/quiz/DeepDivePage';
 
 export default function App() {
   return (
@@ -23,6 +28,11 @@ export default function App() {
         <Route path="subjects" element={<SubjectsPage />} />
         <Route path="subjects/:subjectId" element={<SubjectPage />} />
         <Route path="subjects/:subjectId/lessons/:lessonId" element={<LessonPage />} />
+        <Route path="banks/:bankId" element={<BankPage />} />
+        <Route path="banks/:bankId/study" element={<StudyPage />} />
+        <Route path="banks/:bankId/exam" element={<ExamPage />} />
+        <Route path="banks/:bankId/review" element={<ReviewPage />} />
+        <Route path="banks/:bankId/deep-dive" element={<DeepDivePage />} />
         <Route path="admin" element={<StaffGate />}>
           <Route index element={<AdminHome />} />
           <Route path="subjects" element={<SubjectsAdmin />} />

@@ -13,6 +13,7 @@ Open **Supabase Dashboard → SQL Editor → New query** and run, in order:
 2. `supabase/migrations/0002_rls.sql`
 3. `supabase/migrations/0003_storage.sql`
 4. `supabase/migrations/0004_admin.sql` (Phase 4: admin import function and PDF path check; additive only)
+5. `supabase/migrations/0005_quiz.sql` (Phase 5: protected answers, server-side checking and scoring; additive)
 
 Each file runs in one transaction-safe batch. Re-running a file fails on existing objects, so run each once.
 
@@ -39,6 +40,12 @@ Each file runs in one transaction-safe batch. Re-running a file fails on existin
    ```
    Run this while signed in as the owner (`auth.uid()` must be the owner), e.g. from the app in a later phase.
 
+## 5a. Quiz engine (Phase 5) — after running 0005
+- Answers are no longer readable through the table API. Study, exam, and deep-dive use RPC functions that return answers only at the right time.
+- Students can no longer write progress or attempt scores directly. The server records them.
+- Admins edit questions through `staff_save_question`; the answer editor reads through `staff_list_questions`.
+- Verify after running 0005: as a guest, `select correct_index from questions` must return a permission error. Study and exam must still work.
+
 ## 5. Admin dashboard (Phase 4)
 - Open `/admin` while signed in as the owner or an admin. Students and guests see "غير مصرح".
 - Content flow: Subjects → Lessons → Question banks → (PDF upload, JSON import, question editor).
@@ -61,5 +68,7 @@ Each file runs in one transaction-safe batch. Re-running a file fails on existin
 - Staff (owner and admins) manage content. Only the owner manages roles.
 - Admins cannot change roles; the owner cannot change their own role or create a second owner.
 - Uploads and PDFs are private. Students get short-lived signed URLs only for published banks.
-- Known limitation: correct answers are readable with the question row. Before exams are enforced,
-  move `correct_index` and `explanation` into a staff-only table.
+- Answers are protected by column-level grants (migration 0005). They are returned only by RPCs: one question
+  at a time in study mode, after submission in exams, and in deep-dive for signed-in students.
+- Residual risk: a determined user can call the study RPC for every question and collect all answers.
+  Rate limiting is not available on the free tier. Do not treat the question bank as secret content.

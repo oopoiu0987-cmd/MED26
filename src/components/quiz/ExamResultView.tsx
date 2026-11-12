@@ -1,0 +1,85 @@
+import { Link } from 'react-router-dom';
+import type { ScoredResult } from '../../lib/quiz';
+import { ActionButton } from '../admin/ui';
+
+const LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي'];
+
+interface Props {
+  result: ScoredResult;
+  onRestart: () => void;
+  backTo: string;
+}
+
+/** Final exam report: score, then every question with the chosen answer, the correct answer and the explanation. */
+export default function ExamResultView({ result, onRestart, backTo }: Props) {
+  const pct = result.total > 0 ? Math.round((result.score / result.total) * 100) : 0;
+  const unanswered = result.items.filter((i) => i.selected === null).length;
+
+  return (
+    <div className="space-y-8">
+      <section className="animate-fade-up rounded-3xl border border-border bg-surface p-8 text-center shadow-sm">
+        <p className="text-sm font-medium text-muted">نتيجة الامتحان</p>
+        <p className="mt-2 text-6xl font-bold tabular-nums text-accent sm:text-7xl">{pct}%</p>
+        <p className="mt-3 text-muted">
+          {result.score} إجابة صحيحة من {result.total}
+          {unanswered > 0 && ` · ${unanswered} بدون إجابة`}
+        </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <ActionButton variant="primary" onClick={onRestart}>
+            امتحان جديد
+          </ActionButton>
+          <Link
+            to={backTo}
+            className="inline-flex items-center rounded-full border border-border px-5 py-2.5 text-sm font-semibold transition hover:border-accent/60 hover:text-accent"
+          >
+            العودة إلى البنك
+          </Link>
+        </div>
+      </section>
+
+      <ol className="space-y-4">
+        {result.items.map((item, i) => {
+          const skipped = item.selected === null;
+          return (
+            <li key={item.questionId} className="space-y-4 rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-6">
+              <div className="flex items-start gap-4">
+                <span
+                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${
+                    skipped
+                      ? 'bg-muted/15 text-muted'
+                      : item.isCorrect
+                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                        : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                  }`}
+                >
+                  {i + 1}
+                </span>
+                <p className="whitespace-pre-line font-medium leading-loose">{item.body}</p>
+              </div>
+              <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                <div className="rounded-2xl bg-bg px-4 py-3">
+                  <dt className="text-xs text-muted">إجابتك</dt>
+                  <dd className="mt-1">
+                    {skipped ? 'لم تُجب' : `${LETTERS[item.selected!] ?? ''} ${item.choices[item.selected!]}`}
+                  </dd>
+                </div>
+                <div className="rounded-2xl bg-bg px-4 py-3">
+                  <dt className="text-xs text-muted">الإجابة الصحيحة</dt>
+                  <dd className="mt-1 text-accent">
+                    {LETTERS[item.correctIndex] ?? ''} {item.choices[item.correctIndex]}
+                  </dd>
+                </div>
+              </dl>
+              {item.explanation && (
+                <div>
+                  <p className="mb-1 text-sm font-semibold text-gold">الشرح</p>
+                  <p className="whitespace-pre-line leading-loose text-muted">{item.explanation}</p>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

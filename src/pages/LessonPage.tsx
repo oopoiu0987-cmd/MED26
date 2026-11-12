@@ -46,6 +46,7 @@ export default function LessonPage() {
               index={i}
               title={bank.title}
               meta={`${bank.questionCount} سؤال`}
+              to={`/banks/${bank.id}`}
             />
           ))}
         </div>

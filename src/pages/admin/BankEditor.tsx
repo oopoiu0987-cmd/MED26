@@ -149,7 +149,7 @@ export default function BankEditor() {
   };
 
   const saveQuestion = async (draft: DraftQuestion) => {
-    if (questionEdit && questionEdit !== 'new') await updateQuestion(questionEdit.id, draft);
+    if (questionEdit && questionEdit !== 'new') await updateQuestion(questionEdit.id, bankId, draft);
     else await createQuestion(bankId, draft);
     setNotice('تم حفظ السؤال.');
     questions.reload();

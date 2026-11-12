@@ -1,0 +1,211 @@
+// Quiz RPC wrappers. Answers are only returned by these functions, and only for
+// what the caller is allowed to see (see migration 0005).
+import { supabase } from './supabase';
+import { UserError } from './errors';
+
+export interface PublicQuestion {
+  id: string;
+  bankId: string;
+  position: number;
+  body: string;
+  choices: string[];
+}
+
+export interface AnswerResult {
+  isCorrect: boolean;
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface ResultItem {
+  questionId: string;
+  position: number;
+  body: string;
+  choices: string[];
+  selected: number | null;
+  correctIndex: number;
+  isCorrect: boolean;
+  explanation: string;
+}
+
+export interface ScoredResult {
+  score: number;
+  total: number;
+  items: ResultItem[];
+}
+
+export interface ExamSession {
+  attemptId: string;
+  timeLimitSeconds: number;
+  /** Seconds left, measured by the server at `fetchedAt` (client clock, ms). */
+  remainingSeconds: number;
+  fetchedAt: number;
+  answers: Record<string, number>;
+  questions: PublicQuestion[];
+}
+
+const client = () => {
+  if (!supabase) throw new UserError('الخدمة غير مهيأة.');
+  return supabase;
+};
+
+interface RawQuestion {
+  id: string;
+  bank_id: string;
+  position: number;
+  body: string;
+  choices: string[];
+}
+
+const toQuestion = (r: RawQuestion): PublicQuestion => ({
+  id: r.id,
+  bankId: r.bank_id,
+  position: r.position,
+  body: r.body,
+  choices: r.choices,
+});
+
+interface RawItem {
+  question_id: string;
+  position: number;
+  body: string;
+  choices: string[];
+  selected: number | null;
+  correct_index: number;
+  is_correct: boolean;
+  explanation: string;
+}
+
+const toItem = (r: RawItem): ResultItem => ({
+  questionId: r.question_id,
+  position: r.position,
+  body: r.body,
+  choices: r.choices,
+  selected: r.selected,
+  correctIndex: r.correct_index,
+  isCorrect: r.is_correct,
+  explanation: r.explanation ?? '',
+});
+
+const toScored = (v: { score: number; total: number; items: RawItem[] }): ScoredResult => ({
+  score: v.score,
+  total: v.total,
+  items: (v.items ?? []).map(toItem),
+});
+
+/** Public columns only. The answer columns are not granted to clients. */
+export async function listPublicQuestions(bankId: string): Promise<PublicQuestion[]> {
+  const { data, error } = await client()
+    .from('questions')
+    .select('id, bank_id, position, body, choices')
+    .eq('bank_id', bankId)
+    .order('position')
+    .order('created_at');
+  if (error) throw error;
+  return ((data ?? []) as RawQuestion[]).map(toQuestion);
+}
+
+export async function listPublicQuestionsByIds(ids: string[]): Promise<PublicQuestion[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await client()
+    .from('questions')
+    .select('id, bank_id, position, body, choices')
+    .in('id', ids);
+  if (error) throw error;
+  const byId = new Map(((data ?? []) as RawQuestion[]).map((r) => [r.id, toQuestion(r)]));
+  return ids.map((id) => byId.get(id)).filter((q): q is PublicQuestion => Boolean(q));
+}
+
+/** Study feedback for one answer. Signed-in students also have their progress recorded. */
+export async function checkAnswer(questionId: string, selected: number): Promise<AnswerResult> {
+  const { data, error } = await client().rpc('check_answer', { p_question_id: questionId, p_selected: selected });
+  if (error) throw error;
+  const r = data as { is_correct: boolean; correct_index: number; explanation: string };
+  return { isCorrect: r.is_correct, correctIndex: r.correct_index, explanation: r.explanation ?? '' };
+}
+
+interface RawSession {
+  attempt_id: string;
+  time_limit_seconds: number;
+  remaining_seconds: number;
+  answers: Record<string, number>;
+  questions: RawQuestion[];
+}
+
+export async function startExam(bankId: string): Promise<ExamSession> {
+  const fetchedAt = Date.now();
+  const { data, error } = await client().rpc('start_exam', { p_bank_id: bankId });
+  if (error) throw error;
+  const r = data as RawSession;
+  return {
+    attemptId: r.attempt_id,
+    timeLimitSeconds: r.time_limit_seconds,
+    remainingSeconds: r.remaining_seconds,
+    fetchedAt,
+    answers: r.answers ?? {},
+    questions: (r.questions ?? []).map(toQuestion),
+  };
+}
+
+export async function saveExamAnswer(attemptId: string, questionId: string, selected: number): Promise<void> {
+  const { error } = await client().rpc('save_exam_answer', {
+    p_attempt_id: attemptId,
+    p_question_id: questionId,
+    p_selected: selected,
+  });
+  if (error) throw error;
+}
+
+export async function finishExam(attemptId: string): Promise<ScoredResult> {
+  const { data, error } = await client().rpc('finish_exam', { p_attempt_id: attemptId });
+  if (error) throw error;
+  return toScored(data as { score: number; total: number; items: RawItem[] });
+}
+
+/** Guest exam: scores the given questions and stores nothing. */
+export async function scoreGuestExam(questionIds: string[], answers: Record<string, number>): Promise<ScoredResult> {
+  const { data, error } = await client().rpc('score_guest_exam', {
+    p_question_ids: questionIds,
+    p_answers: answers,
+  });
+  if (error) throw error;
+  return toScored(data as { score: number; total: number; items: RawItem[] });
+}
+
+/** Deep Dive (signed in): all questions with answers and explanations. */
+export async function getDeepDive(bankId: string): Promise<ResultItem[]> {
+  const { data, error } = await client().rpc('get_deep_dive', { p_bank_id: bankId });
+  if (error) throw error;
+  return ((data as { items: RawItem[] }).items ?? []).map(toItem);
+}
+
+export async function loadRegisteredProgress(
+  bankId: string,
+): Promise<Map<string, { selected: number; isCorrect: boolean }>> {
+  const { data, error } = await client()
+    .from('progress')
+    .select('question_id, selected_index, is_correct, questions!inner(bank_id)')
+    .eq('questions.bank_id', bankId);
+  if (error) throw error;
+  const rows = (data ?? []) as { question_id: string; selected_index: number; is_correct: boolean }[];
+  return new Map(rows.map((r) => [r.question_id, { selected: r.selected_index, isCorrect: r.is_correct }]));
+}
+
+export async function loadRegisteredBookmarks(bankId: string): Promise<Set<string>> {
+  const { data, error } = await client()
+    .from('bookmarks')
+    .select('question_id, questions!inner(bank_id)')
+    .eq('questions.bank_id', bankId);
+  if (error) throw error;
+  return new Set(((data ?? []) as { question_id: string }[]).map((r) => r.question_id));
+}
+
+export async function addBookmark(userId: string, questionId: string): Promise<void> {
+  const { error } = await client().from('bookmarks').insert({ user_id: userId, question_id: questionId });
+  if (error) throw error;
+}
+
+export async function removeBookmark(userId: string, questionId: string): Promise<void> {
+  const { error } = await client().from('bookmarks').delete().eq('user_id', userId).eq('question_id', questionId);
+  if (error) throw error;
+}
