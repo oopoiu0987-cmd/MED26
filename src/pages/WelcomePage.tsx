@@ -12,7 +12,7 @@ export default function WelcomePage() {
             <p className="eyebrow mb-7 flex items-center gap-3"><span className="h-px w-8 bg-accent" />مساحةٌ لفهمٍ أعمق</p>
             <h1 className="hero-title text-balance font-semibold">أهلًا وسهلًا بكم في بوابة قناة التدريبات والتجميعات</h1>
             <p className="mt-5 text-xl font-medium leading-loose text-gold sm:text-2xl">كل سؤال خطوة، وكل فهم فارق.</p>
-            <p className="mt-4 max-w-md text-base leading-loose text-muted sm:text-lg">بوابتك للتجميعات والتدريبات الطبية. ادرس بتركيز، اختبر معرفتك، وارجع إلى الشرح لتبني فهماً يدوم.</p>
+            <p className="mt-4 max-w-md text-base leading-loose text-muted sm:text-lg">بوابتك للتجميعات والتدريبات الخاصة بمقررات <bdi dir="ltr">MED26</bdi>. ادرس بتركيز، اختبر معرفتك، وارجع إلى الشرح لتبني فهمًا يدوم.</p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Button to="/entry">ابدأ رحلة التعلّم <MedicalIcon kind="arrow" /></Button>
               <Button to="/subjects" variant="secondary">استكشف المواد</Button>
