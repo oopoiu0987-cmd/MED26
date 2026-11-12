@@ -270,6 +270,7 @@ export default function ExamPage() {
             <p className="truncate font-semibold">{bank.data?.title}</p>
           </div>
           <div
+            dir="ltr"
             role="timer"
             aria-live="off"
             aria-label={`الوقت المتبقي ${formatTime(remainingMs)}`}
@@ -288,10 +289,11 @@ export default function ExamPage() {
       {error && <Notice tone="error">{error}</Notice>}
       {saveError && <Notice tone="warning">تعذّر حفظ الإجابة على الخادم: {saveError}</Notice>}
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_280px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0 space-y-8">
           {q && (
             <QuestionView
+              key={q.id}
               index={current}
               total={questions.length}
               body={q.body}
@@ -323,7 +325,7 @@ export default function ExamPage() {
           </nav>
         </div>
 
-        <aside aria-label="قائمة الأسئلة" className="space-y-4 rounded-3xl border border-border bg-surface p-5 shadow-sm lg:sticky lg:top-44 lg:self-start">
+        <aside aria-label="قائمة الأسئلة" className="space-y-4 rounded-3xl glass-panel p-5 shadow-sm lg:sticky lg:top-44 lg:self-start">
           <p className="text-sm font-semibold">الأسئلة</p>
           <div className="grid grid-cols-6 gap-2 sm:grid-cols-8 lg:grid-cols-5">
             {questions.map((x, i) => {
@@ -335,7 +337,7 @@ export default function ExamPage() {
                   onClick={() => setCurrent(i)}
                   aria-label={`السؤال ${i + 1}${done ? ' — مُجاب' : ' — بدون إجابة'}`}
                   aria-current={i === current ? 'step' : undefined}
-                  className={`aspect-square rounded-xl border text-xs font-semibold tabular-nums transition ${
+                  className={`min-h-11 rounded-xl border text-xs font-semibold tabular-nums transition ${
                     i === current
                       ? 'border-accent bg-accent text-accent-fg'
                       : done

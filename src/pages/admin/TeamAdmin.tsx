@@ -60,7 +60,7 @@ export default function TeamAdmin() {
               return (
                 <li
                   key={p.id}
-                  className="flex flex-col gap-3 rounded-3xl border border-border bg-surface p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 rounded-3xl glass-panel p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{p.fullName || p.email || 'مستخدم'}</p>

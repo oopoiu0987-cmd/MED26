@@ -9,7 +9,7 @@ import { useLearning } from '../../lib/learning';
 import { getDeepDive } from '../../lib/quiz';
 import { useAsync } from '../../lib/useAsync';
 
-const LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي'];
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 /** Deep Dive: every question with its answer and explanation. Requires sign-in. */
 export default function DeepDivePage() {
@@ -63,13 +63,13 @@ export default function DeepDivePage() {
       {items.data && items.data.length > 0 && (
         <ol className="space-y-5">
           {items.data.map((item, i) => (
-            <li key={item.questionId} className="space-y-5 rounded-3xl border border-border bg-surface p-6 shadow-sm animate-fade-up">
+            <li key={item.questionId} className="space-y-5 rounded-3xl glass-panel p-6 shadow-sm animate-fade-up">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-4">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent/10 text-sm font-semibold text-accent">
                     {i + 1}
                   </span>
-                  <p className="whitespace-pre-line text-lg font-medium leading-loose">{item.body}</p>
+                  <p dir="auto" className="text-start whitespace-pre-line text-xl font-medium leading-loose">{item.body}</p>
                 </div>
                 <ActionButton
                   size="sm"
@@ -91,14 +91,14 @@ export default function DeepDivePage() {
                     }`}
                   >
                     <span className="font-semibold">{LETTERS[c] ?? c + 1}</span>
-                    <span className="leading-relaxed">{choice}</span>
+                    <span dir="auto" className="text-start leading-relaxed">{choice}</span>
                   </li>
                 ))}
               </ul>
               {item.explanation && (
-                <div>
+                <div className="rounded-2xl border border-accent/20 bg-accent/5 p-5">
                   <p className="mb-1 text-sm font-semibold text-gold">الشرح</p>
-                  <p className="whitespace-pre-line leading-loose text-muted">{item.explanation}</p>
+                  <p dir="auto" className="whitespace-pre-line text-start leading-loose text-fg/85">{item.explanation}</p>
                 </div>
               )}
             </li>

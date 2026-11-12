@@ -16,6 +16,7 @@ export default {
         'accent-fg': token('accent-fg'),
         gold: token('gold'),
       },
+      boxShadow: { glass: '0 16px 48px -24px rgb(0 10 25 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.035)' },
       fontFamily: {
         sans: ['"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
       },

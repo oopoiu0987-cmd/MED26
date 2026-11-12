@@ -4,25 +4,25 @@
 
 /* Color tokens as RGB triplets so Tailwind can apply opacity modifiers. */
 :root {
-  --bg: 248 250 252;
+  --bg: 242 247 249;
   --surface: 255 255 255;
   --fg: 15 23 42;
-  --muted: 100 116 139;
-  --border: 226 232 240;
+  --muted: 81 103 120;
+  --border: 206 221 229;
   --accent: 15 118 110;
   --accent-fg: 255 255 255;
-  --gold: 165 124 48;
+  --gold: 128 87 24;
   color-scheme: light;
 }
 
 :root.dark {
-  --bg: 2 6 23;
-  --surface: 15 23 42;
+  --bg: 11 20 37;
+  --surface: 21 40 58;
   --fg: 241 245 249;
-  --muted: 148 163 184;
-  --border: 30 41 59;
-  --accent: 94 234 212;
-  --accent-fg: 2 6 23;
+  --muted: 164 184 202;
+  --border: 48 70 88;
+  --accent: 20 184 166;
+  --accent-fg: 6 32 37;
   --gold: 212 175 105;
   color-scheme: dark;
 }
@@ -33,6 +33,8 @@
   }
   body {
     min-height: 100vh;
+    background-image: radial-gradient(ellipse at 90% 0%, rgb(var(--accent) / 0.07), transparent 45%);
+    background-attachment: fixed;
     transition: background-color 0.3s ease, color 0.3s ease;
   }
   :focus-visible {
@@ -50,4 +52,38 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+@layer components {
+  .glass-panel {
+    @apply border border-border/70 bg-surface/80 shadow-glass backdrop-blur-xl;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold tracking-[0.18em] text-accent;
+  }
+  .question-panel {
+    @apply rounded-3xl border border-border/70 bg-surface/60 p-5 shadow-glass sm:p-8;
+  }
+  .quiz-sticky {
+    @apply sticky top-16 z-10 rounded-2xl border border-border/70 bg-bg/95 p-4 backdrop-blur-xl;
+  }
+}
+@layer base {
+  body { overflow-wrap: anywhere; }
+  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+  ::selection { background: rgb(var(--accent) / 0.3); }
+  /* Mint foregrounds keep small teal labels legible on navy glass. */
+  :root.dark .text-accent { color: #5EEAD4; }
+  :root.dark .bg-accent.text-accent-fg { color: #062025; }
+}
+.hero-grid {
+  background-image: linear-gradient(rgb(var(--accent) / 0.045) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--accent) / 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse, black, transparent 72%);
+}
+.medical-orbit { animation: orbit-float 9s ease-in-out infinite; }
+@keyframes orbit-float { 50% { transform: translateY(-12px) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .medical-orbit { animation: none; }
 }

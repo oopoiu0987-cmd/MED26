@@ -1,6 +1,6 @@
 import type { AnswerResult } from '../../lib/quiz';
 
-const LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي'];
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 interface Props {
   index: number;
@@ -40,14 +40,14 @@ export default function QuestionView({
     if (showFeedback && result) {
       if (i === result.correctIndex) return `${base} border-emerald-500/60 bg-emerald-500/10`;
       if (i === selected) return `${base} border-rose-500/60 bg-rose-500/10`;
-      return `${base} border-border bg-surface opacity-60`;
+      return `${base} border-border bg-surface text-muted`;
     }
     if (selected === i) return `${base} border-accent bg-accent/10 ring-2 ring-accent/30`;
     return `${base} border-border bg-surface hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-md`;
   };
 
   return (
-    <article className="space-y-6 animate-fade-up">
+    <article className="question-panel space-y-6 animate-fade-up">
       <header className="flex items-center justify-between gap-4 text-sm text-muted">
         <span className="font-medium tabular-nums">
           السؤال <span className="text-fg">{index + 1}</span> من {total}
@@ -67,7 +67,9 @@ export default function QuestionView({
         )}
       </header>
 
-      <p className="whitespace-pre-line text-balance text-xl font-medium leading-[2] sm:text-2xl">{body}</p>
+      <p dir="auto" className="whitespace-pre-line text-start text-xl font-medium leading-[1.9] sm:text-2xl">
+        {body}
+      </p>
 
       <ul className="grid gap-3" role="list">
         {choices.map((choice, i) => (
@@ -80,26 +82,43 @@ export default function QuestionView({
               className={choiceClass(i)}
             >
               <span
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border bg-bg text-sm font-semibold"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-border bg-bg text-sm font-semibold"
+                dir="ltr"
                 aria-hidden="true"
               >
                 {LETTERS[i] ?? i + 1}
               </span>
-              <span className="pt-1 leading-relaxed">{choice}</span>
+              <span dir="auto" className="min-w-0 flex-1 pt-1 text-start leading-relaxed">
+                {choice}
+              </span>
+              {showFeedback && result && (i === result.correctIndex || i === selected) && (
+                <span className="shrink-0 pt-1 text-xs font-semibold">
+                  {i === result.correctIndex ? '✓ صحيحة' : '× إجابتك'}
+                </span>
+              )}
+              {!showFeedback && selected === i && (
+                <span className="pt-1 text-accent" aria-hidden="true">
+                  ●
+                </span>
+              )}
             </button>
           </li>
         ))}
       </ul>
 
       {showFeedback && result && (
-        <div role="status" className="space-y-3 rounded-2xl border border-border bg-surface p-5 animate-fade-up">
-          <p className={`font-semibold ${result.isCorrect ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+        <div role="status" className="space-y-3 rounded-2xl glass-panel p-5 animate-fade-up">
+          <p
+            className={`font-semibold ${result.isCorrect ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}
+          >
             {result.isCorrect ? 'إجابة صحيحة' : 'إجابة غير صحيحة'}
           </p>
           {result.explanation && (
             <div>
               <p className="mb-1 text-sm font-semibold text-gold">الشرح</p>
-              <p className="whitespace-pre-line leading-loose text-muted">{result.explanation}</p>
+              <p dir="auto" className="whitespace-pre-line text-start leading-loose text-fg/85">
+                {result.explanation}
+              </p>
             </div>
           )}
         </div>

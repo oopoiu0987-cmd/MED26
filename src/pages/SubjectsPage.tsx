@@ -35,6 +35,7 @@ export default function SubjectsPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((subject, i) => (
             <ContentCard
+              medicalIcon
               key={subject.id}
               index={i}
               title={subject.title}

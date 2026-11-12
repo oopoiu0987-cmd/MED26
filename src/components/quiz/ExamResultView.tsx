@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import type { ScoredResult } from '../../lib/quiz';
 import { ActionButton } from '../admin/ui';
 
-const LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي'];
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 interface Props {
   result: ScoredResult;
@@ -17,7 +17,7 @@ export default function ExamResultView({ result, onRestart, backTo }: Props) {
 
   return (
     <div className="space-y-8">
-      <section className="animate-fade-up rounded-3xl border border-border bg-surface p-8 text-center shadow-sm">
+      <section className="animate-fade-up rounded-3xl glass-panel p-8 text-center shadow-sm">
         <p className="text-sm font-medium text-muted">نتيجة الامتحان</p>
         <p className="mt-2 text-6xl font-bold tabular-nums text-accent sm:text-7xl">{pct}%</p>
         <p className="mt-3 text-muted">
@@ -41,7 +41,7 @@ export default function ExamResultView({ result, onRestart, backTo }: Props) {
         {result.items.map((item, i) => {
           const skipped = item.selected === null;
           return (
-            <li key={item.questionId} className="space-y-4 rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-6">
+            <li key={item.questionId} className="space-y-4 rounded-3xl glass-panel p-5 shadow-sm sm:p-6">
               <div className="flex items-start gap-4">
                 <span
                   className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${
@@ -54,18 +54,18 @@ export default function ExamResultView({ result, onRestart, backTo }: Props) {
                 >
                   {i + 1}
                 </span>
-                <p className="whitespace-pre-line font-medium leading-loose">{item.body}</p>
+                <p dir="auto" className="whitespace-pre-line text-start font-medium leading-loose">{item.body}</p>
               </div>
               <dl className="grid gap-2 text-sm sm:grid-cols-2">
                 <div className="rounded-2xl bg-bg px-4 py-3">
                   <dt className="text-xs text-muted">إجابتك</dt>
-                  <dd className="mt-1">
+                  <dd dir="auto" className="mt-1 text-start">
                     {skipped ? 'لم تُجب' : `${LETTERS[item.selected!] ?? ''} ${item.choices[item.selected!]}`}
                   </dd>
                 </div>
                 <div className="rounded-2xl bg-bg px-4 py-3">
                   <dt className="text-xs text-muted">الإجابة الصحيحة</dt>
-                  <dd className="mt-1 text-accent">
+                  <dd dir="auto" className="mt-1 text-start text-accent">
                     {LETTERS[item.correctIndex] ?? ''} {item.choices[item.correctIndex]}
                   </dd>
                 </div>
@@ -73,7 +73,7 @@ export default function ExamResultView({ result, onRestart, backTo }: Props) {
               {item.explanation && (
                 <div>
                   <p className="mb-1 text-sm font-semibold text-gold">الشرح</p>
-                  <p className="whitespace-pre-line leading-loose text-muted">{item.explanation}</p>
+                  <p dir="auto" className="whitespace-pre-line text-start leading-loose text-fg/85">{item.explanation}</p>
                 </div>
               )}
             </li>
