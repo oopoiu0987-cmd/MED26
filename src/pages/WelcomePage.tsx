@@ -65,7 +65,7 @@ export default function WelcomePage() {
           ['03', 'مراجعة بتركيز', 'ارجع لأخطائك وأسئلتك المحفوظة.'],
         ].map(([number, title, text]) => (
           <div key={number} className="flex gap-4">
-            <span className="pt-1 font-mono text-xs text-accent">{number}</span>
+            <span className="shrink-0 pt-1 font-mono text-xs text-accent">{number}</span>
             <div>
               <h2 className="text-sm font-semibold">{title}</h2>
               <p className="mt-1 text-xs leading-loose text-muted">{text}</p>
