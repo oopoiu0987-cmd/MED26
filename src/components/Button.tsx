@@ -1,0 +1,44 @@
+import { Link } from 'react-router-dom';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+
+type Variant = 'primary' | 'secondary' | 'ghost';
+
+const base =
+  'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition duration-300 ease-out disabled:cursor-not-allowed disabled:opacity-50';
+
+const variants: Record<Variant, string> = {
+  primary: 'bg-accent text-accent-fg shadow-lg shadow-accent/20 hover:-translate-y-0.5 hover:shadow-accent/35',
+  secondary: 'border border-border bg-surface text-fg hover:border-accent/60 hover:text-accent',
+  ghost: 'text-muted hover:text-fg',
+};
+
+const sizes = 'px-7 py-3 text-base';
+
+interface CommonProps {
+  variant?: Variant;
+  children: ReactNode;
+  className?: string;
+}
+
+type ButtonProps = CommonProps & ButtonHTMLAttributes<HTMLButtonElement> & { to?: undefined };
+type LinkButtonProps = CommonProps & { to: string; disabled?: false };
+
+export default function Button(props: ButtonProps | LinkButtonProps) {
+  const { variant = 'primary', className = '', children } = props;
+  const classes = `${base} ${sizes} ${variants[variant]} ${className}`;
+
+  if ('to' in props && props.to !== undefined) {
+    return (
+      <Link to={props.to} className={classes}>
+        {children}
+      </Link>
+    );
+  }
+
+  const { variant: _v, className: _c, children: _ch, ...rest } = props as ButtonProps;
+  return (
+    <button type="button" {...rest} className={classes}>
+      {children}
+    </button>
+  );
+}

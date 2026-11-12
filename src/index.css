@@ -2,13 +2,52 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Color tokens as RGB triplets so Tailwind can apply opacity modifiers. */
 :root {
+  --bg: 248 250 252;
+  --surface: 255 255 255;
+  --fg: 15 23 42;
+  --muted: 100 116 139;
+  --border: 226 232 240;
+  --accent: 15 118 110;
+  --accent-fg: 255 255 255;
+  --gold: 165 124 48;
+  color-scheme: light;
+}
+
+:root.dark {
+  --bg: 2 6 23;
+  --surface: 15 23 42;
+  --fg: 241 245 249;
+  --muted: 148 163 184;
+  --border: 30 41 59;
+  --accent: 94 234 212;
+  --accent-fg: 2 6 23;
+  --gold: 212 175 105;
   color-scheme: dark;
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background-color: #020617;
-  font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans Arabic', 'Tahoma', sans-serif;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100vh;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

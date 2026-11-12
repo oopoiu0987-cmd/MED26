@@ -1,16 +1,23 @@
+import { Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout';
+import EntryPage from './pages/EntryPage';
+import LessonPage from './pages/LessonPage';
+import NotFoundPage from './pages/NotFoundPage';
+import SubjectPage from './pages/SubjectPage';
+import SubjectsPage from './pages/SubjectsPage';
+import WelcomePage from './pages/WelcomePage';
+
 export default function App() {
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-4 text-white">
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex select-none items-center justify-center text-[28vw] font-extrabold tracking-tight text-white/5"
-      >
-        MED26
-      </span>
-      <div className="relative text-center">
-        <h1 className="text-4xl font-bold sm:text-5xl">أهلاً بك في MED26</h1>
-        <p className="mt-4 text-base text-slate-300">المنصة قيد الإعداد</p>
-      </div>
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<WelcomePage />} />
+        <Route path="entry" element={<EntryPage />} />
+        <Route path="subjects" element={<SubjectsPage />} />
+        <Route path="subjects/:subjectId" element={<SubjectPage />} />
+        <Route path="subjects/:subjectId/lessons/:lessonId" element={<LessonPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }

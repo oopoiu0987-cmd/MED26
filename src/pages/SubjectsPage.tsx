@@ -1,0 +1,49 @@
+import { Link } from 'react-router-dom';
+import ContentCard from '../components/ContentCard';
+import EmptyState from '../components/EmptyState';
+import PageHeader from '../components/PageHeader';
+import SkeletonList from '../components/SkeletonList';
+import { listSubjects } from '../lib/catalog';
+import { useAsync } from '../lib/useAsync';
+
+export default function SubjectsPage() {
+  const { data, loading, error } = useAsync(listSubjects, 'subjects');
+
+  return (
+    <>
+      <PageHeader title="المواد" description="اختر مادة للاطلاع على دروسها وبنوك أسئلتها." />
+
+      {loading && <SkeletonList />}
+
+      {error && (
+        <EmptyState title="تعذّر تحميل المواد" description="حدث خطأ أثناء تحميل المحتوى. حاول مرة أخرى لاحقاً." />
+      )}
+
+      {!loading && !error && data && data.length === 0 && (
+        <EmptyState
+          title="لا توجد مواد منشورة بعد"
+          description="ستظهر المواد هنا فور نشرها من لوحة الإدارة."
+          action={
+            <Link to="/" className="text-sm font-medium text-accent hover:underline">
+              العودة إلى الصفحة الرئيسية
+            </Link>
+          }
+        />
+      )}
+
+      {!loading && !error && data && data.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {data.map((subject, i) => (
+            <ContentCard
+              key={subject.id}
+              index={i}
+              title={subject.title}
+              description={subject.description}
+              to={`/subjects/${subject.id}`}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
