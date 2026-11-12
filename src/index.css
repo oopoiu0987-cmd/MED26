@@ -74,19 +74,29 @@
   .explanation-panel { border-inline-start: 3px solid rgb(var(--accent)); background: rgb(var(--accent) / .045); }
 }
 .landing { overflow: clip; }
-.hero-title { font-size: clamp(2.35rem, 4.3vw, 3.85rem); line-height: 1.65; letter-spacing: -.045em; }
-.medical-object { position: relative; display: flex; min-height: 450px; align-items: center; justify-content: center; direction: ltr; }
-.medical-object::before { content: ''; position: absolute; inset: 5%; background: radial-gradient(ellipse, #7864d825, transparent 68%); filter: blur(28px); }
-.specimen { position: relative; width: 330px; height: 390px; padding: 23px; border-radius: 30px; border: 1px solid rgb(var(--accent) / .25); background: linear-gradient(135deg, rgb(var(--accent) / .12), rgb(var(--surface) / .75) 48%, rgb(var(--accent) / .04)); box-shadow: inset 0 1px 0 rgb(var(--fg) / .12), 0 32px 80px #00000018; transform: rotate(-7deg); }
-.specimen-top, .specimen-bottom { display: flex; justify-content: space-between; align-items: center; color: rgb(var(--muted)); font: 9px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; letter-spacing: .16em; }
-.specimen-top span:first-child { font-size: 15px; font-weight: 700; color: rgb(var(--fg)); letter-spacing: -.05em; }
-.medical-sculpture { width: 100%; height: 275px; filter: drop-shadow(0 12px 16px #7864d820); }
-.specimen-index { font-size: 35px; font-weight: 200; letter-spacing: -.06em; color: rgb(var(--gold)); }
-.object-orbit { position: absolute; width: 420px; height: 420px; border: 1px solid rgb(var(--accent) / .09); border-radius: 50%; }
-.orbit-two { width: 510px; height: 510px; border-style: dashed; opacity: .45; }
-.object-caption { position: absolute; bottom: -14px; display: flex; align-items: center; gap: 12px; color: rgb(var(--muted)); font-size: 11px; direction: rtl; }
-@media (max-width: 1023px) { .hero-grid { gap: 18px; } .hero-grid > :first-child { text-align: center; } .hero-grid .eyebrow, .hero-grid .flex { justify-content: center; } .hero-grid p { margin-inline: auto; } .medical-object { min-height: 410px; } .specimen { width: 290px; height: 350px; } .medical-sculpture { height: 238px; } .object-caption { bottom: 0; } }
-@media (max-width: 480px) { .hero-title { font-size: 2.3rem; } .medical-object { min-height: 370px; } .specimen { width: 260px; height: 320px; } .medical-sculpture { height: 210px; } .object-orbit { width: 330px; height: 330px; } .orbit-two { width: 390px; height: 390px; } }
+.hero-title { font-size: clamp(2rem, 3.3vw, 3.1rem); line-height: 1.7; letter-spacing: -.025em; }
+.brand-logo { display: block; width: 112px; height: auto; }
+.brand-backdrop { overflow: hidden; z-index: 0; }
+.brand-light { position: absolute; width: 75%; height: 75%; inset-inline-end: -12%; top: -2%; background: radial-gradient(ellipse, #7864d81a, transparent 68%); filter: blur(24px); }
+.brand-watermark { position: absolute; width: 50%; max-width: none; height: auto; inset-inline-end: 0; top: 19%; opacity: .38; filter: drop-shadow(0 1px 0 #ded6ff40) drop-shadow(0 12px 35px #7864d81c); }
+:root:not(.dark) .brand-watermark { opacity: .58; }
+.brand-space { min-height: 420px; }
+@media (max-width: 1023px) {
+  .hero-grid > :first-child { text-align: center; }
+  .hero-grid .eyebrow, .hero-grid .flex { justify-content: center; }
+  .hero-grid p { margin-inline: auto; }
+  .brand-space { width: min(90%, 650px); min-height: 0; aspect-ratio: 1850 / 850; margin-inline: auto; }
+  .brand-watermark { width: min(90%, 650px); inset-inline-end: 50%; transform: translateX(-50%); top: auto; bottom: 48px; opacity: .45; }
+  :root:not(.dark) .brand-watermark { opacity: .65; }
+  .brand-light { inset-inline-end: 0; width: 100%; top: 25%; }
+}
+@media (max-width: 639px) {
+  .hero-grid { gap: 28px; }
+  .hero-title { font-size: clamp(1.85rem, 6.8vw, 2.5rem); }
+  .brand-space { width: 100%; }
+  .brand-watermark { bottom: 48px; width: 100%; }
+  .brand-logo { width: 100px; }
+}
 @layer components {
   .glass-panel { @apply border border-border/80 bg-surface/90 shadow-glass; }
   .quiz-sticky { @apply sticky top-16 z-10 rounded-2xl border border-border bg-bg/95 p-4 backdrop-blur-xl; }
