@@ -1,5 +1,6 @@
-// Content access layer. Phase 2 has no backend yet: every query resolves to empty data.
-// Phase 3 replaces these bodies with Supabase queries; the page code stays the same.
+// Content access layer backed by Supabase. Row Level Security decides what each
+// role can see, so these queries only request data; they do not filter by role.
+import { supabase } from './supabase';
 
 export interface Subject {
   id: string;
@@ -20,22 +21,96 @@ export interface QuestionBank {
   questionCount: number;
 }
 
+interface SubjectRow {
+  id: string;
+  title: string;
+  description: string | null;
+}
+
+interface LessonRow {
+  id: string;
+  subject_id: string;
+  title: string;
+}
+
+interface BankRow {
+  id: string;
+  lesson_id: string;
+  title: string;
+  questions: { count: number }[];
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isId = (value: string) => UUID.test(value);
+
+const toSubject = (r: SubjectRow): Subject => ({
+  id: r.id,
+  title: r.title,
+  description: r.description ?? undefined,
+});
+
+const toLesson = (r: LessonRow): Lesson => ({ id: r.id, subjectId: r.subject_id, title: r.title });
+
+const toBank = (r: BankRow): QuestionBank => ({
+  id: r.id,
+  lessonId: r.lesson_id,
+  title: r.title,
+  questionCount: r.questions?.[0]?.count ?? 0,
+});
+
 export async function listSubjects(): Promise<Subject[]> {
-  return [];
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('subjects')
+    .select('id, title, description')
+    .order('sort_order')
+    .order('title');
+  if (error) throw error;
+  return ((data ?? []) as SubjectRow[]).map(toSubject);
 }
 
-export async function getSubject(_subjectId: string): Promise<Subject | null> {
-  return null;
+export async function getSubject(subjectId: string): Promise<Subject | null> {
+  if (!supabase || !isId(subjectId)) return null;
+  const { data, error } = await supabase
+    .from('subjects')
+    .select('id, title, description')
+    .eq('id', subjectId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toSubject(data as SubjectRow) : null;
 }
 
-export async function listLessons(_subjectId: string): Promise<Lesson[]> {
-  return [];
+export async function listLessons(subjectId: string): Promise<Lesson[]> {
+  if (!supabase || !isId(subjectId)) return [];
+  const { data, error } = await supabase
+    .from('lessons')
+    .select('id, subject_id, title')
+    .eq('subject_id', subjectId)
+    .order('sort_order')
+    .order('title');
+  if (error) throw error;
+  return ((data ?? []) as LessonRow[]).map(toLesson);
 }
 
-export async function getLesson(_lessonId: string): Promise<Lesson | null> {
-  return null;
+export async function getLesson(lessonId: string): Promise<Lesson | null> {
+  if (!supabase || !isId(lessonId)) return null;
+  const { data, error } = await supabase
+    .from('lessons')
+    .select('id, subject_id, title')
+    .eq('id', lessonId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toLesson(data as LessonRow) : null;
 }
 
-export async function listBanks(_lessonId: string): Promise<QuestionBank[]> {
-  return [];
+export async function listBanks(lessonId: string): Promise<QuestionBank[]> {
+  if (!supabase || !isId(lessonId)) return [];
+  const { data, error } = await supabase
+    .from('question_banks')
+    .select('id, lesson_id, title, questions(count)')
+    .eq('lesson_id', lessonId)
+    .order('sort_order')
+    .order('title');
+  if (error) throw error;
+  return ((data ?? []) as BankRow[]).map(toBank);
 }
