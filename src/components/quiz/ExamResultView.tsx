@@ -1,8 +1,7 @@
+import { answerLetter } from '../../lib/typography';
 import { Link } from 'react-router-dom';
 import type { ScoredResult } from '../../lib/quiz';
 import { ActionButton } from '../admin/ui';
-
-const LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي'];
 
 interface Props {
   result: ScoredResult;
@@ -54,26 +53,26 @@ export default function ExamResultView({ result, onRestart, backTo }: Props) {
                 >
                   {i + 1}
                 </span>
-                <p className="whitespace-pre-line font-medium leading-loose">{item.body}</p>
+                <p dir="auto" className="medical-copy whitespace-pre-line font-medium leading-loose">{item.body}</p>
               </div>
               <dl className="grid gap-2 text-sm sm:grid-cols-2">
                 <div className="rounded-2xl bg-bg px-4 py-3">
                   <dt className="text-xs text-muted">إجابتك</dt>
-                  <dd className="mt-1">
-                    {skipped ? 'لم تُجب' : `${LETTERS[item.selected!] ?? ''} ${item.choices[item.selected!]}`}
+                  <dd dir="auto" className="medical-copy mt-1">
+                    {skipped ? 'لم تُجب' : `${answerLetter(item.body, item.selected!)} ${item.choices[item.selected!]}`}
                   </dd>
                 </div>
                 <div className="rounded-2xl bg-bg px-4 py-3">
                   <dt className="text-xs text-muted">الإجابة الصحيحة</dt>
-                  <dd className="mt-1 text-accent">
-                    {LETTERS[item.correctIndex] ?? ''} {item.choices[item.correctIndex]}
+                  <dd dir="auto" className="medical-copy mt-1 text-accent">
+                    {answerLetter(item.body, item.correctIndex)} {item.choices[item.correctIndex]}
                   </dd>
                 </div>
               </dl>
               {item.explanation && (
-                <div>
-                  <p className="mb-1 text-sm font-semibold text-gold">الشرح</p>
-                  <p className="whitespace-pre-line leading-loose text-muted">{item.explanation}</p>
+                <div className="explanation-panel rounded-xl p-5">
+                  <p className="mb-3 text-xs font-semibold text-gold">الشرح والتفسير</p>
+                  <p dir="auto" className="medical-copy whitespace-pre-line leading-loose text-muted">{item.explanation}</p>
                 </div>
               )}
             </li>

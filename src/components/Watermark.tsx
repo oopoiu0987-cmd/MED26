@@ -1,12 +1,9 @@
-/** Oversized translucent brand mark behind page content. Decorative only. */
+/** Reference-logo treatment behind the hero. Decorative; header supplies its name. */
 export default function Watermark() {
   return (
-    <span
-      aria-hidden="true"
-      dir="ltr"
-      className="pointer-events-none absolute inset-0 flex select-none items-center justify-center overflow-hidden whitespace-nowrap text-[min(38vw,30rem)] font-extrabold leading-none tracking-tighter text-accent/[0.07] animate-fade-in"
-    >
-      MED26
-    </span>
+    <div aria-hidden="true" className="brand-backdrop pointer-events-none absolute inset-0 select-none">
+      <div className="brand-light" />
+      <img src="/brand/med26-violet.png" alt="" width="1850" height="850" className="brand-watermark" draggable={false} />
+    </div>
   );
 }

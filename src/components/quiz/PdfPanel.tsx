@@ -32,7 +32,7 @@ export default function PdfPanel({ pdfPath, bankTitle }: { pdfPath: string; bank
   };
 
   return (
-    <section aria-labelledby="pdf-title" className="space-y-4 rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-6">
+    <section aria-labelledby="pdf-title" className="space-y-4 rounded-3xl glass-panel p-5 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 id="pdf-title" className="text-lg font-semibold">

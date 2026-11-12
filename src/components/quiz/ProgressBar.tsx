@@ -9,7 +9,7 @@ export default function ProgressBar({ value, max, label }: { value: number; max:
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-border" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
-        <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-gradient-to-l from-accent to-secondary transition-all duration-500" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

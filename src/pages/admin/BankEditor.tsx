@@ -191,7 +191,7 @@ export default function BankEditor() {
           {warning && <Notice tone="warning">{warning}</Notice>}
           {notice && <Notice tone="success">{notice}</Notice>}
 
-          <section aria-labelledby="pdf-heading" className="rounded-3xl border border-border bg-surface p-6 shadow-sm">
+          <section aria-labelledby="pdf-heading" className="rounded-3xl glass-panel p-6 shadow-sm">
             <h2 id="pdf-heading" className="mb-4 text-lg font-semibold">
               ملف PDF
             </h2>
@@ -261,7 +261,7 @@ export default function BankEditor() {
                 {qs.map((q, index) => (
                   <li
                     key={q.id}
-                    className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5 shadow-sm sm:flex-row sm:items-start"
+                    className="flex flex-col gap-4 rounded-3xl glass-panel p-5 shadow-sm sm:flex-row sm:items-start"
                   >
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent/10 text-sm font-semibold text-accent">
                       {index + 1}

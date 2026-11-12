@@ -1,23 +1,29 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
 import { useAuth } from '../lib/auth';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-full px-4 py-2 text-sm font-medium transition ${
+  `inline-flex min-h-11 items-center rounded-full px-2.5 py-2 text-xs font-medium transition sm:px-4 sm:text-sm ${
     isActive ? 'bg-accent/10 text-accent' : 'text-muted hover:text-fg'
   }`;
 
 export default function Layout() {
   const { isStaff, ready } = useAuth();
+  const { pathname } = useLocation();
+  const isQuiz = /\/banks\/[^/]+\/(study|exam|review|deep-dive)$/.test(pathname);
   return (
     <div className="flex min-h-screen flex-col">
+      <a
+        href="#main-content"
+        className="fixed start-4 top-2 z-50 -translate-y-24 rounded-xl bg-accent px-4 py-3 text-accent-fg focus:translate-y-0"
+      >
+        تخطي إلى المحتوى
+      </a>
       <header className="sticky top-0 z-20 border-b border-border/70 bg-bg/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-baseline gap-2" aria-label="MED26 — الصفحة الرئيسية">
-            <span dir="ltr" className="text-xl font-extrabold tracking-tight text-accent">
-              MED26
-            </span>
-            <span className="hidden text-sm text-muted sm:inline">قناة التجميعات</span>
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+          <Link to="/" className="flex items-center gap-3" aria-label="MED26 — الصفحة الرئيسية">
+            <img src="/brand/med26-violet.png" alt="MED26 — Jazan University" width="1850" height="850" className="brand-logo" />
+            <span className="hidden text-sm text-muted sm:inline">التعليم الطبي</span>
           </Link>
           <div className="flex items-center gap-2">
             <nav aria-label="التنقل الرئيسي" className="flex items-center gap-1">
@@ -38,12 +44,18 @@ export default function Layout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={`mx-auto w-full flex-1 px-4 py-8 outline-none sm:px-6 sm:py-12 lg:px-8 ${isQuiz ? 'max-w-7xl' : 'max-w-6xl'}`}
+      >
         <Outlet />
       </main>
 
       <footer className="border-t border-border/70 py-6 text-center text-xs text-muted">
         <span dir="ltr">© MED26</span>
+        <span className="mx-3 text-border">/</span>
+        <span>مساحتك للتعلّم الطبي</span>
       </footer>
     </div>
   );

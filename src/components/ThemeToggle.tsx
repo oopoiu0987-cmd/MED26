@@ -9,7 +9,7 @@ export default function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={isDark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'}
       title={isDark ? 'الوضع الفاتح' : 'الوضع الداكن'}
-      className="grid h-10 w-10 place-items-center rounded-full border border-border bg-surface text-muted transition hover:border-accent/60 hover:text-accent"
+      className="grid h-11 w-11 place-items-center rounded-full glass-panel text-muted transition hover:border-accent/60 hover:text-accent"
     >
       {isDark ? (
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import PageHeader from '../../components/PageHeader';
+import ProgressBar from '../../components/quiz/ProgressBar';
+import MedicalIcon from '../../components/MedicalIcon';
 import PdfPanel from '../../components/quiz/PdfPanel';
 import { LoadingBlock, Notice } from '../../components/admin/ui';
 import NotFoundPage from '../NotFoundPage';
@@ -20,10 +22,13 @@ interface ModeProps {
 }
 
 function ModeCard({ to, title, description, disabled, disabledLink, disabledText }: ModeProps) {
-  const base = 'flex flex-col rounded-3xl border border-border bg-surface p-6 shadow-sm transition duration-300';
+  const base = 'flex flex-col rounded-3xl glass-panel p-6 shadow-sm transition duration-300';
   if (disabled) {
     return (
       <div className={`${base} opacity-70`}>
+        <span className="mb-5 w-fit rounded-2xl border border-accent/20 bg-accent/10 p-3 text-accent">
+          <MedicalIcon kind={title.includes('امتحان') ? 'pulse' : title.includes('تعمّق') ? 'brain' : 'book'} />
+        </span>
         <h2 className="text-lg font-semibold">{title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>
         {disabledLink && (
@@ -35,7 +40,13 @@ function ModeCard({ to, title, description, disabled, disabledLink, disabledText
     );
   }
   return (
-    <Link to={to} className={`${base} hover:-translate-y-1 hover:border-accent/50 hover:shadow-xl hover:shadow-accent/10`}>
+    <Link
+      to={to}
+      className={`${base} hover:-translate-y-1 hover:border-accent/50 hover:shadow-xl hover:shadow-accent/10`}
+    >
+      <span className="mb-5 w-fit rounded-2xl border border-accent/20 bg-accent/10 p-3 text-accent">
+        <MedicalIcon kind={title.includes('امتحان') ? 'pulse' : title.includes('تعمّق') ? 'brain' : 'book'} />
+      </span>
       <h2 className="text-lg font-semibold">{title}</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>
       <span className="mt-6 text-sm font-medium text-accent">ابدأ ←</span>
@@ -45,7 +56,7 @@ function ModeCard({ to, title, description, disabled, disabledLink, disabledText
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface px-5 py-4">
+    <div className="rounded-2xl glass-panel px-5 py-4">
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
     </div>
@@ -77,7 +88,10 @@ export default function BankPage() {
         items={[
           { label: 'الرئيسية', to: '/' },
           { label: 'المواد', to: '/subjects' },
-          { label: lesson.data?.title ?? '…', to: lesson.data ? `/subjects/${lesson.data.subjectId}/lessons/${lesson.data.id}` : undefined },
+          {
+            label: lesson.data?.title ?? '…',
+            to: lesson.data ? `/subjects/${lesson.data.subjectId}/lessons/${lesson.data.id}` : undefined,
+          },
           { label: b?.title ?? '…' },
         ]}
       />
@@ -97,6 +111,11 @@ export default function BankPage() {
               <Stat label="الأخطاء" value={answered - correct} />
             </section>
           )}
+          {total > 0 && !learning.loading && (
+            <div className="glass-panel rounded-2xl p-5">
+              <ProgressBar value={answered} max={total} label="تقدّمك في البنك" />
+            </div>
+          )}
           {total > 0 && (
             <p className="-mt-6 text-xs text-muted">
               {user
@@ -109,9 +128,21 @@ export default function BankPage() {
             <Notice tone="warning">لا توجد أسئلة في هذا البنك بعد.</Notice>
           ) : (
             <section aria-label="أنماط الاختبار" className="grid gap-4 sm:grid-cols-2">
-              <ModeCard to={`/banks/${bankId}/study`} title="وضع الدراسة" description="أجب سؤالاً تلو الآخر، واحصل على التصحيح والشرح فوراً." />
-              <ModeCard to={`/banks/${bankId}/exam`} title="وضع الامتحان" description="امتحان بمؤقت وتنقل بين الأسئلة، ثم تقرير كامل بالنتيجة والشرح." />
-              <ModeCard to={`/banks/${bankId}/review`} title="المراجعة" description="أعد الأسئلة التي أخطأت فيها، وراجع الأسئلة التي حفظتها." />
+              <ModeCard
+                to={`/banks/${bankId}/study`}
+                title="وضع الدراسة"
+                description="أجب سؤالاً تلو الآخر، واحصل على التصحيح والشرح فوراً."
+              />
+              <ModeCard
+                to={`/banks/${bankId}/exam`}
+                title="وضع الامتحان"
+                description="امتحان بمؤقت وتنقل بين الأسئلة، ثم تقرير كامل بالنتيجة والشرح."
+              />
+              <ModeCard
+                to={`/banks/${bankId}/review`}
+                title="المراجعة"
+                description="أعد الأسئلة التي أخطأت فيها، وراجع الأسئلة التي حفظتها."
+              />
               <ModeCard
                 to={`/banks/${bankId}/deep-dive`}
                 title="التعمّق"

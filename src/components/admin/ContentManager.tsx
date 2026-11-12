@@ -107,7 +107,7 @@ export default function ContentManager(props: Props) {
             return (
               <li
                 key={item.id}
-                className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5 shadow-sm animate-fade-up sm:flex-row sm:items-center"
+                className="flex flex-col gap-4 rounded-3xl glass-panel p-5 shadow-sm animate-fade-up sm:flex-row sm:items-center"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-3">

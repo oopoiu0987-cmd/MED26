@@ -19,6 +19,7 @@ export interface QuestionBank {
   lessonId: string;
   title: string;
   questionCount: number;
+  pdfPath: string | null;
 }
 
 interface SubjectRow {
@@ -38,6 +39,7 @@ interface BankRow {
   lesson_id: string;
   title: string;
   question_count: number;
+  pdf_path: string | null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -56,6 +58,7 @@ const toBank = (r: BankRow): QuestionBank => ({
   lessonId: r.lesson_id,
   title: r.title,
   questionCount: r.question_count ?? 0,
+  pdfPath: r.pdf_path,
 });
 
 export async function listSubjects(): Promise<Subject[]> {
@@ -107,7 +110,7 @@ export async function listBanks(lessonId: string): Promise<QuestionBank[]> {
   if (!supabase || !isId(lessonId)) return [];
   const { data, error } = await supabase
     .from('question_banks')
-    .select('id, lesson_id, title, question_count')
+    .select('id, lesson_id, title, question_count, pdf_path')
     .eq('lesson_id', lessonId)
     .order('sort_order')
     .order('title');

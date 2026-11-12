@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import QuestionGrid from './QuestionGrid';
 import ProgressBar from './ProgressBar';
 import QuestionView from './QuestionView';
 import EmptyState from '../EmptyState';
@@ -25,7 +26,13 @@ interface Props {
  * Study-style runner: one question at a time, instant feedback and explanation.
  * Used by Study Mode and by Review Mode with a filtered list.
  */
-export default function QuestionRunner({ questions, learning, emptyTitle, emptyText, startAtFirstUnanswered = true }: Props) {
+export default function QuestionRunner({
+  questions,
+  learning,
+  emptyTitle,
+  emptyText,
+  startAtFirstUnanswered = true,
+}: Props) {
   const [index, setIndex] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<Record<string, Feedback>>({});
   const act = useAction();
@@ -43,9 +50,12 @@ export default function QuestionRunner({ questions, learning, emptyTitle, emptyT
   useEffect(() => {
     if (!current || !prior || feedback[current.id]) return;
     let active = true;
-    learning.submit(current.id, prior.selected).then((result) => {
-      if (active) setFeedback((f) => ({ ...f, [current.id]: { selected: prior.selected, result } }));
-    }).catch(() => undefined);
+    learning
+      .submit(current.id, prior.selected)
+      .then((result) => {
+        if (active) setFeedback((f) => ({ ...f, [current.id]: { selected: prior.selected, result } }));
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -84,32 +94,47 @@ export default function QuestionRunner({ questions, learning, emptyTitle, emptyT
 
   return (
     <div className="space-y-8">
-      <ProgressBar value={answeredCount} max={questions.length} label="التقدم" />
+      <div className="quiz-sticky">
+        <ProgressBar value={answeredCount} max={questions.length} label="التقدم" />
+      </div>
       {act.error && <Notice tone="error">{act.error}</Notice>}
       {learning.error && <Notice tone="error">{learning.error}</Notice>}
 
-      <QuestionView
-        index={index}
-        total={questions.length}
-        body={current.body}
-        choices={current.choices}
-        selected={selected}
-        result={fb?.result ?? null}
-        showFeedback
-        bookmarked={learning.bookmarks.has(current.id)}
-        onBookmark={() => learning.toggleBookmark(current.id).catch(() => undefined)}
-        onChoose={choose}
-        disabled={act.busy}
-      />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
+        <div className="min-w-0 space-y-6">
+          <QuestionView
+            key={current.id}
+            index={index}
+            total={questions.length}
+            body={current.body}
+            choices={current.choices}
+            selected={selected}
+            result={fb?.result ?? null}
+            showFeedback
+            bookmarked={learning.bookmarks.has(current.id)}
+            onBookmark={() => learning.toggleBookmark(current.id).catch(() => undefined)}
+            onChoose={choose}
+            disabled={act.busy}
+          />
 
-      <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="التنقل بين الأسئلة">
-        <ActionButton variant="secondary" disabled={index === 0} onClick={() => setIndex(index - 1)}>
-          السابق
-        </ActionButton>
-        <ActionButton variant="primary" onClick={() => setIndex(index + 1)}>
-          {index === questions.length - 1 ? 'إنهاء' : 'التالي'}
-        </ActionButton>
-      </nav>
+          <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="التنقل بين الأسئلة">
+            <ActionButton variant="secondary" disabled={index === 0} onClick={() => setIndex(index - 1)}>
+              السابق
+            </ActionButton>
+            <ActionButton variant="primary" onClick={() => setIndex(index + 1)}>
+              {index === questions.length - 1 ? 'إنهاء' : 'التالي'}
+            </ActionButton>
+          </nav>
+        </div>
+        <QuestionGrid
+          current={index}
+          onSelect={setIndex}
+          items={questions.map((question) => {
+            const answer = learning.answers.get(question.id);
+            return { id: question.id, state: answer ? (answer.isCorrect ? 'correct' : 'incorrect') : 'unanswered' };
+          })}
+        />
+      </div>
     </div>
   );
 }

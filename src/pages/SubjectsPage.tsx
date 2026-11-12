@@ -11,7 +11,8 @@ export default function SubjectsPage() {
 
   return (
     <>
-      <PageHeader title="المواد" description="اختر مادة للاطلاع على دروسها وبنوك أسئلتها." />
+      <p className="eyebrow mb-4">مكتبتك الدراسية</p>
+      <PageHeader title="مساحتك للتعلّم" description="اختر مادة للاطلاع على دروسها وبنوك أسئلتها." />
 
       {loading && <SkeletonList />}
 
@@ -35,6 +36,7 @@ export default function SubjectsPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((subject, i) => (
             <ContentCard
+              medicalIcon
               key={subject.id}
               index={i}
               title={subject.title}

@@ -47,7 +47,9 @@ export default function LessonPage() {
               title={bank.title}
               meta={`${bank.questionCount} سؤال`}
               to={`/banks/${bank.id}`}
-            />
+            >
+              {bank.pdfPath && <span className="mt-4 w-fit rounded-lg border border-border px-2 py-1 text-xs text-muted" dir="ltr">PDF ↗</span>}
+            </ContentCard>
           ))}
         </div>
       )}
