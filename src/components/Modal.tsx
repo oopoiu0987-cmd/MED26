@@ -5,23 +5,26 @@ interface Props {
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  className?: string;
 }
 
 /** Accessible dialog: Escape closes it, focus starts inside, and the page behind does not scroll. */
-export default function Modal({ title, onClose, children, wide }: Props) {
+export default function Modal({ title, onClose, children, wide, className = '' }: Props) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusable = () =>
       Array.from(
         dialogRef.current?.querySelectorAll<HTMLElement>(
-          'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]',
+          'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]',
         ) ?? [],
       ).filter((element) => element.getClientRects().length > 0);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') closeRef.current();
       if (e.key !== 'Tab') return;
       const elements = focusable();
       const first = elements[0];
@@ -48,11 +51,11 @@ export default function Modal({ title, onClose, children, wide }: Props) {
       document.body.style.overflow = previousOverflow;
       previouslyFocused?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-sm animate-fade-in sm:items-center sm:p-4"
+      className={`fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-sm animate-fade-in sm:items-center sm:p-4 ${className}`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

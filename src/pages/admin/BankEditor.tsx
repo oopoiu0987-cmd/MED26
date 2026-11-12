@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -28,6 +28,8 @@ import { getLesson, getSubject } from '../../lib/catalog';
 import { useAction } from '../../lib/useAction';
 import { useAsync } from '../../lib/useAsync';
 import type { DraftQuestion } from '../../lib/questionImport';
+
+const AiImportModal = lazy(() => import('../../components/admin/AiImportModal'));
 
 interface ConfirmState {
   title: string;
@@ -59,6 +61,7 @@ export default function BankEditor() {
   const [editMeta, setEditMeta] = useState(false);
   const [questionEdit, setQuestionEdit] = useState<AdminQuestion | 'new' | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [aiImportOpen, setAiImportOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
 
   if (!bank.loading && !bank.error && bank.data === null) return <NotFoundPage />;
@@ -240,6 +243,15 @@ export default function BankEditor() {
                 الأسئلة <span className="text-muted">({qs.length})</span>
               </h2>
               <div className="flex flex-wrap gap-2">
+                <ActionButton
+                  size="sm"
+                  variant="primary"
+                  className="border border-violet-400/40 bg-gradient-to-l from-violet-600 to-purple-700 text-white shadow-lg shadow-violet-500/20"
+                  disabled={act.busy || questions.loading || Boolean(questions.error)}
+                  onClick={() => setAiImportOpen(true)}
+                >
+                  <span aria-hidden="true">✦</span> الاستيراد الذكي بالذكاء الاصطناعي
+                </ActionButton>
                 <ActionButton size="sm" variant="secondary" disabled={act.busy} onClick={() => setImportOpen(true)}>
                   استيراد JSON
                 </ActionButton>
@@ -350,6 +362,23 @@ export default function BankEditor() {
             reloadAll();
           }}
         />
+      )}
+
+      {aiImportOpen && b && (
+        <Suspense fallback={<LoadingBlock label="جارٍ تحميل الاستيراد الذكي…" />}>
+          <AiImportModal
+            bankId={bankId}
+            pdfPath={b.pdfPath}
+            published={b.isPublished}
+            existing={qs}
+            onClose={() => setAiImportOpen(false)}
+            onImported={(count) => {
+              setAiImportOpen(false);
+              setNotice(`تم استيراد ${count} سؤالاً معتمداً إلى المسودة.`);
+              reloadAll();
+            }}
+          />
+        </Suspense>
       )}
 
       {confirm && (

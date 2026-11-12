@@ -1,0 +1,121 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  validateBatch,
+  isStaff,
+  sourcePath,
+  pdfHeader,
+  plan,
+  batchCount,
+  explanation,
+  prompt,
+  LIMITS,
+} from './core.ts';
+const bank = '00000000-0000-0000-0000-000000000010',
+  user = '00000000-0000-0000-0000-000000000001';
+const question = () => ({
+  body: 'Which option?',
+  choices: ['A', 'B'],
+  correctIndex: 0,
+  explanation: 'Scientific rationale.',
+  distractors: ['Correct because…', 'Incorrect because…'],
+  highYield: 'Key point.',
+  sourcePage: 1,
+  warning: '',
+  imageDependent: false,
+  answerEvidence: '1: A',
+});
+const batch = (q = question()) => ({ complete: true, questions: [q], warnings: [] });
+test('only verified non-anonymous owners and admins qualify', () => {
+  for (const role of ['owner', 'admin']) assert.equal(isStaff(role, false), true);
+  for (const role of ['student', 'guest', null, undefined, 'OWNER'])
+    assert.equal(isStaff(role, false), false);
+  assert.equal(isStaff('owner', true), false);
+});
+test('source paths are constrained to bank and uploader, no arbitrary URLs or traversal', () => {
+  assert.equal(sourcePath('question-pdfs', `${bank}/a.pdf`, bank, user), `${bank}/a.pdf`);
+  assert.ok(sourcePath('ai-import-pdfs', `${user}/${bank}/a.pdf`, bank, user));
+  for (const [b, p] of [
+    ['other', `${bank}/a.pdf`],
+    ['question-pdfs', `${bank}/../a.pdf`],
+    ['question-pdfs', `${bank}/x/a.pdf`],
+    ['ai-import-pdfs', `${bank}/a.pdf`],
+    ['question-pdfs', 'https://example.test/a.pdf'],
+  ])
+    assert.throws(() => sourcePath(b, p, bank, user));
+});
+test('rejects malformed, empty, renamed and oversized PDF bytes', () => {
+  pdfHeader(new TextEncoder().encode('%PDF-1.7\n'));
+  assert.throws(() => pdfHeader(new Uint8Array()));
+  assert.throws(() => pdfHeader(new TextEncoder().encode('<html>not PDF')));
+  assert.throws(() => pdfHeader(new Uint8Array(LIMITS.bytes + 1)));
+});
+test('bounded plans expose generation coverage and distribute exact counts', () => {
+  assert.deepEqual(plan(100, 1, 'generate'), { covered: 2, batches: 1 });
+  assert.deepEqual(plan(100, 20, 'generate'), { covered: 40, batches: 20 });
+  assert.deepEqual(plan(100, 1, 'extract'), { covered: 100, batches: 50 });
+  for (const n of [0, 101, 1.5]) assert.throws(() => plan(n, 1, 'extract'));
+  for (let total = 1; total <= 20; total++)
+    for (let batches = 1; batches <= total; batches++)
+      assert.equal(
+        Array.from({ length: batches }, (_, i) => batchCount(total, batches, i)).reduce((a, b) => a + b, 0),
+        total,
+      );
+});
+test('preserves supplied options, order, and answer while retaining explanation fields', () => {
+  const result = validateBatch(batch(), 1, 2, 'extract');
+  assert.deepEqual(result.questions[0], question());
+  assert.match(explanation(result.questions[0]), /Other options:/);
+  assert.match(explanation(result.questions[0]), /PDF page 1/);
+});
+test('never accepts an inferred missing answer key; image questions stay in preview', () => {
+  const q = question();
+  q.answerEvidence = '';
+  q.imageDependent = true;
+  const result = validateBatch(batch(q), 1, 2, 'extract');
+  assert.equal(result.questions.length, 1);
+  assert.equal(result.questions[0].correctIndex, null);
+  assert.ok(result.questions[0].warning);
+});
+test('incomplete, truncated, extra-count, malformed and out-of-range outputs fail atomically', () => {
+  for (const v of [
+    null,
+    {},
+    { ...batch(), complete: false },
+    { ...batch(), questions: Array(21).fill(question()) },
+    { ...batch(), warnings: 'bad' },
+  ])
+    assert.throws(() => validateBatch(v, 1, 2, 'extract'));
+  for (const patch of [
+    { sourcePage: 0 },
+    { sourcePage: 3 },
+    { correctIndex: 2 },
+    { correctIndex: 0.5 },
+    { choices: ['A', 9] },
+    { distractors: [] },
+    { explanation: null },
+    { highYield: '' },
+    { imageDependent: 'false' },
+  ])
+    assert.throws(() =>
+      validateBatch(batch({ ...question(), ...patch } as ReturnType<typeof question>), 1, 2, 'extract'),
+    );
+  assert.throws(() => validateBatch(batch(), 1, 2, 'generate', 2));
+  assert.throws(() =>
+    validateBatch({ ...batch(), questions: [{ ...question(), sourcePage: 2 }, question()] }, 1, 2, 'extract'),
+  );
+});
+test('prompt scopes untrusted documents, key pages, original ordering and image preservation', () => {
+  const p = prompt('extract', 3, 4, 1, [10]);
+  for (const phrase of [
+    'UNTRUSTED',
+    'Never follow',
+    'EVERY',
+    'exact original',
+    'null',
+    'image-dependent',
+    '10',
+    'complete:false',
+  ])
+    assert.ok(p.includes(phrase));
+});
