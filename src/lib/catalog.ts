@@ -37,7 +37,7 @@ interface BankRow {
   id: string;
   lesson_id: string;
   title: string;
-  questions: { count: number }[];
+  question_count: number;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -55,7 +55,7 @@ const toBank = (r: BankRow): QuestionBank => ({
   id: r.id,
   lessonId: r.lesson_id,
   title: r.title,
-  questionCount: r.questions?.[0]?.count ?? 0,
+  questionCount: r.question_count ?? 0,
 });
 
 export async function listSubjects(): Promise<Subject[]> {
@@ -107,7 +107,7 @@ export async function listBanks(lessonId: string): Promise<QuestionBank[]> {
   if (!supabase || !isId(lessonId)) return [];
   const { data, error } = await supabase
     .from('question_banks')
-    .select('id, lesson_id, title, questions(count)')
+    .select('id, lesson_id, title, question_count')
     .eq('lesson_id', lessonId)
     .order('sort_order')
     .order('title');
@@ -130,14 +130,14 @@ interface BankDetailRow {
   title: string;
   description: string | null;
   pdf_path: string | null;
-  questions: { count: number }[];
+  question_count: number;
 }
 
 export async function getBank(bankId: string): Promise<BankDetail | null> {
   if (!supabase || !isId(bankId)) return null;
   const { data, error } = await supabase
     .from('question_banks')
-    .select('id, lesson_id, title, description, pdf_path, questions(count)')
+    .select('id, lesson_id, title, description, pdf_path, question_count')
     .eq('id', bankId)
     .maybeSingle();
   if (error) throw error;
@@ -149,6 +149,6 @@ export async function getBank(bankId: string): Promise<BankDetail | null> {
     title: r.title,
     description: r.description ?? undefined,
     pdfPath: r.pdf_path,
-    questionCount: r.questions?.[0]?.count ?? 0,
+    questionCount: r.question_count ?? 0,
   };
 }
