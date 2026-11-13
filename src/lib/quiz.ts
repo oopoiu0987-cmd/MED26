@@ -322,3 +322,45 @@ export async function startCustomExam(
     questions: (r.questions ?? []).map(toQuestion),
   };
 }
+
+export interface ExamAttemptRow {
+  id: string;
+  status: "in_progress" | "submitted";
+  score: number;
+  total: number;
+  started_at: string;
+  finished_at: string | null;
+  abandoned: boolean;
+}
+
+export interface ExamStatus {
+  open: {
+    attempt_id: string;
+    started_at: string;
+    time_limit_seconds: number;
+    remaining_seconds: number | null;
+    answered: number;
+    total: number;
+  } | null;
+  attempts: ExamAttemptRow[];
+  stats: {
+    attempt_count: number;
+    completed_count: number;
+    latest: { score: number; total: number } | null;
+    best: { score: number; total: number } | null;
+  };
+}
+
+/** Attempt history, the open attempt (if any), and stats for one bank. Signed-in students only. */
+export async function examStatus(bankId: string): Promise<ExamStatus> {
+  const { data, error } = await client().rpc("exam_status", { p_bank_id: bankId });
+  if (error) throw error;
+  return data as ExamStatus;
+}
+
+/** Closes the open exam for this bank. The attempt stays in history. Returns how many were closed. */
+export async function abandonOpenExam(bankId: string): Promise<number> {
+  const { data, error } = await client().rpc("abandon_open_exam", { p_bank_id: bankId });
+  if (error) throw error;
+  return typeof data === "number" ? data : 0;
+}

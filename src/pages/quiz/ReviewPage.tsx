@@ -8,6 +8,7 @@ import { getBank } from '../../lib/catalog';
 import { useLearning } from '../../lib/learning';
 import { listPublicQuestions, type PublicQuestion } from '../../lib/quiz';
 import { useAsync } from '../../lib/useAsync';
+import { useRestartParam } from '../../lib/useRestartParam';
 
 type Tab = 'wrong' | 'saved';
 
@@ -26,6 +27,7 @@ export default function ReviewPage() {
   const questions = useAsync(() => listPublicQuestions(bankId), bankId);
   const learning = useLearning(bankId);
   const [tab, setTab] = useState<Tab>('wrong');
+  const freshStart = useRestartParam();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
 
   useEffect(() => {
@@ -72,6 +74,8 @@ export default function ReviewPage() {
           questions={snapshot.list}
           learning={learning}
           startAtFirstUnanswered={false}
+          freshStart={freshStart}
+          restartLabel="إعادة المراجعة"
           emptyTitle={tab === 'wrong' ? 'لا توجد أخطاء للمراجعة' : 'لا توجد أسئلة محفوظة'}
           emptyText={
             tab === 'wrong'

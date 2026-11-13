@@ -59,6 +59,17 @@ export default function DeepDivePage() {
       <PageHeader
         title="وضع التعمّق"
         description="كل سؤال مع إجابته الصحيحة وشرحه، بالترتيب."
+        actions={
+          <ActionButton
+            variant="secondary"
+            onClick={() => {
+              items.reload();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          >
+            البدء من جديد
+          </ActionButton>
+        }
       />
 
       {(items.loading || learning.loading) && <LoadingBlock />}

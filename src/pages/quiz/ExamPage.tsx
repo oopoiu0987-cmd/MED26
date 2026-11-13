@@ -5,6 +5,8 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import ExamResultView from "../../components/quiz/ExamResultView";
+import ExamHistory from "../../components/quiz/ExamHistory";
+import { useRestartParam } from "../../lib/useRestartParam";
 import ProgressBar from "../../components/quiz/ProgressBar";
 import QuestionView from "../../components/quiz/QuestionView";
 import { ActionButton, LoadingBlock, Notice } from "../../components/admin/ui";
@@ -25,6 +27,7 @@ import {
   scoreGuestExam,
   startExam,
   startCustomExam,
+  abandonOpenExam,
   type PublicQuestion,
   type ScoredResult,
 } from "../../lib/quiz";
@@ -76,6 +79,8 @@ export default function ExamPage() {
   const saveFailed = useRef(false);
   const submitting = useRef(false);
   const autoSubmitted = useRef(false);
+  // "البدء من جديد" links arrive with ?restart=1. The flag is consumed by the first load only.
+  const restartOnce = useRef(useRestartParam());
 
   // Load or resume the exam.
   useEffect(() => {
@@ -104,6 +109,11 @@ export default function ExamPage() {
           const bankIds = (options.get("banks") ?? bankId)
             .split(",")
             .slice(0, 100);
+          if (restartOnce.current) {
+            restartOnce.current = false;
+            // Closes the open attempt in this bank; it stays in history.
+            await abandonOpenExam(bankIds[0]);
+          }
           const s = config
             ? await startCustomExam(
                 bankIds,
@@ -129,6 +139,10 @@ export default function ExamPage() {
           return;
         }
 
+        if (restartOnce.current) {
+          restartOnce.current = false;
+          clearGuestExam(bankId);
+        }
         const saved = loadGuestExam(bankId);
         if (saved) {
           const end = saved.startedAt + saved.timeLimitSeconds * 1000;
@@ -300,7 +314,12 @@ export default function ExamPage() {
     return (
       <>
         <Breadcrumbs items={crumbs} />
-        <ExamResultView result={result} onRestart={restart} backTo={backTo} />
+        <ExamResultView
+          result={result}
+          onRestart={restart}
+          backTo={backTo}
+          history={<ExamHistory bankId={bankId} />}
+        />
       </>
     );
   }
