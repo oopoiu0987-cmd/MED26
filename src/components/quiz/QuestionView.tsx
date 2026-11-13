@@ -1,3 +1,4 @@
+import MedicalExplanation from './MedicalExplanation';
 import type { AnswerResult } from '../../lib/quiz';
 import MedicalIcon from '../MedicalIcon';
 import { answerLetter } from '../../lib/typography';
@@ -41,7 +42,7 @@ export default function QuestionView({ index, total, body, choices, selected, re
       </ul>
       {showFeedback && result && <section role="status" className="explanation-panel space-y-4 rounded-xl p-5 sm:p-6">
         <p className={`flex items-center gap-2 text-sm font-semibold ${result.isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}><MedicalIcon kind={result.isCorrect ? 'check' : 'close'} />{result.isCorrect ? 'إجابة صحيحة' : 'إجابة غير صحيحة'}</p>
-        {result.explanation && <div className="border-t border-border pt-4"><h2 className="mb-3 text-xs font-semibold text-gold">الشرح والتفسير</h2><p dir="auto" className="medical-copy whitespace-pre-line text-base text-fg/85">{result.explanation}</p></div>}
+        {result.explanation && <div className="border-t border-border pt-4"><h2 className="mb-3 text-xs font-semibold text-gold">الشرح والتفسير</h2><MedicalExplanation text={result.explanation} className="text-base text-fg/85" /></div>}
       </section>}
     </article>
   );

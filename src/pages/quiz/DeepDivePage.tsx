@@ -1,3 +1,4 @@
+import MedicalExplanation from '../../components/quiz/MedicalExplanation';
 import { answerLetter } from '../../lib/typography';
 import { Link, useParams } from 'react-router-dom';
 import Breadcrumbs from '../../components/Breadcrumbs';
@@ -97,7 +98,7 @@ export default function DeepDivePage() {
               {item.explanation && (
                 <div className="explanation-panel rounded-xl p-5">
                   <p className="mb-3 text-xs font-semibold text-gold">الشرح والتفسير</p>
-                  <p dir="auto" className="medical-copy whitespace-pre-line leading-loose text-muted">{item.explanation}</p>
+                  <MedicalExplanation text={item.explanation} className="leading-loose text-muted" />
                 </div>
               )}
             </li>

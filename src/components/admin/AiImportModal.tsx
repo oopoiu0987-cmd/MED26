@@ -521,7 +521,9 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
                               No confirmed answer. Select the correct option after checking the source.
                             </p>
                           )}
-                          <Field id={`ai-exp-${i}`} label="Scientific explanation">
+                          </div>
+                        <div dir="rtl" lang="ar" className="space-y-3 text-right">
+                          <Field id={`ai-exp-${i}`} label="الشرح العلمي — English medical terminology">
                             <textarea
                               id={`ai-exp-${i}`}
                               className={inputCls}
@@ -535,7 +537,7 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
                             <Field
                               key={n}
                               id={`ai-d-${i}-${n}`}
-                              label={`Why option ${n + 1} is correct / incorrect`}
+                              label={`تفسير صحة أو خطأ الخيار ${n + 1}`}
                             >
                               <textarea
                                 id={`ai-d-${i}-${n}`}
@@ -550,7 +552,7 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
                               />
                             </Field>
                           ))}
-                          <Field id={`ai-hy-${i}`} label="High-yield exam point">
+                          <Field id={`ai-hy-${i}`} label="نقطة امتحانية — High-Yield Exam Point">
                             <textarea
                               id={`ai-hy-${i}`}
                               className={inputCls}
@@ -559,7 +561,7 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
                               onChange={(e) => edit(i, { highYield: e.target.value })}
                             />
                           </Field>
-                          <p className="text-xs text-muted">
+                          <p dir="ltr" lang="en" className="text-left text-xs text-muted">
                             Answer key evidence: {q.answerEvidence || 'Not supplied'} · Source: PDF p.{' '}
                             {q.sourcePage}
                           </p>

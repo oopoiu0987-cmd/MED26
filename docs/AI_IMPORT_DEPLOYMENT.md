@@ -46,7 +46,7 @@ Dashboard labels may move; the official [dashboard quickstart](https://supabase.
 
 ## Local verification performed
 
-- `npm test`: 21 tests, including structured output, role predicate, PDF header/limits, bounded plans, missing keys, original option order, image retention and malformed/incomplete outputs.
+- `npm test`: 23 tests, including structured output, role predicate, PDF header/limits, bounded plans, missing keys, original option order, image retention and malformed/incomplete outputs.
 - `npm run typecheck` and `npm run build`.
 - Deno type checks for the maintained function and standalone dashboard source.
 - Deno handler tests with mocked Supabase/Gemini: missing/invalid JWT, student/guest/anonymous rejection, owner/admin success, origin checks, privacy consent, request-size limits, malformed PDFs, project rate limits, provider 429/503, timeout/truncation handling, structured native PDF request and completed-batch replay.
@@ -88,3 +88,11 @@ node tests/browser-bank.mjs
 The browser test uses `/usr/bin/chromium` and writes screenshots into ignored `work/screenshots/`. Its fixture is outside the production entry point. Fake values above are test placeholders, not credentials. The SQL bootstrap is a contract mock, not a complete hosted Supabase emulator.
 
 Model/document references: [Google pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.8-flash), [native PDF understanding](https://ai.google.dev/gemini-api/docs/document-processing), [structured output](https://ai.google.dev/gemini-api/docs/structured-output). Checked 2026-11-12; verify the project's actual availability before processing.
+
+## Bilingual explanations (PR #3 update)
+
+New processing requests preserve the original English stems/options and request clear scientific Arabic with medical terms, drugs, receptors, abbreviations and mechanisms in English. Every option receives an Arabic rationale; High-Yield points are concise and bilingual. Unsupported facts and absent/conflicting answer keys must remain uncertain for human review. The preview edits explanations RTL and stems/options LTR. Saved explanations include every rationale, High-Yield point, source page, answer-key evidence and warning. Oversized explanations are rejected rather than truncated (the existing 5000-character validator still applies).
+
+Study and Review share QuestionView; Deep Dive and the exam report use the same bilingual explanation renderer. Arabic text remains RTL even when its first word is English; English terminology is isolated LTR. Legacy English explanations retain automatic direction. No bank backfill, translation of saved records, database migration, or overwrite of existing explanations is performed. Existing staged drafts remain unchanged; the new prompt applies only to future processing requests. Regenerated standalone dashboard source matches the maintained core/handler; authentication, RLS, CORS, quotas and approval gates are unchanged.
+
+Verification adds bilingual prompt/serialization/overflow tests, a PostgreSQL Unicode round-trip assertion and browser checks for RTL editing, LTR questions, complete serialized rationales and mixed-direction rendering. Medical accuracy and live Gemini/Supabase behavior still require manual review; no deployment was performed.

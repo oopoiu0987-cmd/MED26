@@ -14,8 +14,8 @@ const q = {
   body: 'Source-grounded medical question',
   choices: ['Option A', 'Option B'],
   correctIndex: null,
-  explanation: 'Scientific explanation.',
-  distractors: ['Rationale A', 'Rationale B'],
+  explanation: 'Metoprolol يثبط Beta 1 receptor وفق المصدر.',
+  distractors: ['صحيح وفق المصدر: Beta 1', 'غير صحيح: Beta 2'],
   highYield: 'Exam point.',
   sourcePage: 1,
   warning: 'No supplied answer key',
@@ -81,6 +81,8 @@ try {
         imports++;
         assert.equal(body.p_items.length, 1);
         assert.equal(body.p_items[0].correct_index, 0);
+        assert.ok(body.p_items[0].explanation.includes(q.explanation));
+        for (const rationale of q.distractors) assert.ok(body.p_items[0].explanation.includes(rationale));
         await route.fulfill({ json: 1 });
         return;
       }
@@ -122,6 +124,13 @@ try {
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       'Horizontal overflow',
     );
+    assert.equal(
+      await page
+        .locator('textarea[id^=ai-exp-]')
+        .first()
+        .evaluate((el) => getComputedStyle(el).direction),
+      'rtl',
+    );
     await page.screenshot({ path: `work/screenshots/${name}-review.png` });
     await page.getByRole('button', { name: '٥ · استيراد 1 سؤالاً معتمداً إلى المسودة', exact: true }).click();
     await page.waitForFunction(() => document.body.dataset.imported === '1');
@@ -132,6 +141,18 @@ try {
     );
     await page.close();
   }
+  const page = await browser.newPage();
+  await page.goto('http://localhost:5174/tests/fixtures/ai-import.html?explanations');
+  const paragraphs = page.locator('p');
+  await paragraphs.first().waitFor();
+  assert.equal(await paragraphs.first().getAttribute('dir'), 'rtl');
+  assert.equal(
+    await paragraphs.first().textContent(),
+    'Metoprolol يثبط Beta 1 receptor.\nنقطة امتحانية — receptor selectivity',
+  );
+  assert.equal(await paragraphs.nth(1).getAttribute('dir'), 'auto');
+  assert.ok(await paragraphs.first().locator('bdi[dir=ltr]').count());
+  await page.close();
 } finally {
   await browser.close();
 }

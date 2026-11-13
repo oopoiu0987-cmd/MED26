@@ -24,7 +24,7 @@ declare
  u uuid:='00000000-0000-0000-0000-000000000002'; b uuid:='00000000-0000-0000-0000-000000000030'; j uuid; j2 uuid; lease jsonb;
  path text:='00000000-0000-0000-0000-000000000002/00000000-0000-0000-0000-000000000030/00000000-0000-0000-0000-000000000040.pdf';
  result jsonb:='{"complete":true,"questions":[],"warnings":[]}';
- payload jsonb:='[{"body":"Q one","choices":["A","B"],"correct_index":0,"explanation":"Science"},{"body":" Q   one ","choices":["A","B"],"correct_index":0},{"body":"Q two","choices":["A","B"],"correct_index":1}]';
+ payload jsonb:='[{"body":"Q one","choices":["A","B"],"correct_index":0,"explanation":"Metoprolol يثبط Beta 1 receptor.\nتفسير الخيارات: A صحيح؛ B غير صحيح.\nHigh-Yield: انتقائية — selectivity\nPDF page 1\nQ1: A"},{"body":" Q   one ","choices":["A","B"],"correct_index":0},{"body":"Q two","choices":["A","B"],"correct_index":1}]';
  n integer; r record; qid uuid; quiz jsonb; exam uuid;
 begin
  -- JWT identities and table/RPC grants: no staging answers visible to any client role.
@@ -88,6 +88,7 @@ begin
  assert public.ai_import_approve(j,payload)=2,'Repeated approval not idempotent';
  reset role;
  assert (select count(*)=2 from public.questions where bank_id=b),'Repeated approval duplicated rows';
+ assert (select explanation=payload->0->>'explanation' from public.questions where bank_id=b and body='Q one'),'Bilingual explanation was truncated or rewritten';
  assert (select not is_published and public.question_count(question_banks)=2 from public.question_banks where id=b),'Publishing or count regression';
  -- New job skips questions already in bank.
  j2:=public.ai_import_create(u,b,'ai-import-pdfs',path,repeat('b',64),'extract',1,1,1,1);

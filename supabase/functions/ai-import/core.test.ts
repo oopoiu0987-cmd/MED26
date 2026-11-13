@@ -65,7 +65,7 @@ test('bounded plans expose generation coverage and distribute exact counts', () 
 test('preserves supplied options, order, and answer while retaining explanation fields', () => {
   const result = validateBatch(batch(), 1, 2, 'extract');
   assert.deepEqual(result.questions[0], question());
-  assert.match(explanation(result.questions[0]), /Other options:/);
+  assert.match(explanation(result.questions[0]), /تفسير الخيارات:/);
   assert.match(explanation(result.questions[0]), /PDF page 1/);
 });
 test('never accepts an inferred missing answer key; image questions stay in preview', () => {
@@ -118,4 +118,59 @@ test('prompt scopes untrusted documents, key pages, original ordering and image 
     'complete:false',
   ])
     assert.ok(p.includes(phrase));
+});
+
+test('bilingual prompt preserves English source and forbids unsupported answers and facts', () => {
+  const p = prompt('extract', 1, 2, 1);
+  for (const phrase of [
+    'EXACTLY',
+    'Arabic',
+    'drug names',
+    'receptors',
+    'mechanisms in English',
+    'EVERY option',
+    'bilingual',
+    'Never invent missing answers or medical facts',
+    'cannot be determined',
+    '5000 characters',
+  ])
+    assert.ok(p.includes(phrase), phrase);
+});
+test('Arabic serialization retains all rationales, bilingual point, evidence and warning without truncation', () => {
+  const q = {
+    ...question(),
+    body: 'Which  receptor?',
+    choices: ['Beta  1', 'Beta 2'],
+    explanation: 'Metoprolol يثبط Beta 1 receptor وفق المصدر.',
+    distractors: ['صحيح وفق المصدر: Beta 1', 'غير صحيح: Beta 2'],
+    highYield: 'انتقائية المستقبل — receptor selectivity',
+    warning: 'راجع التعارض',
+    answerEvidence: 'Q1: A',
+  };
+  const result = validateBatch(batch(q), 1, 2, 'extract').questions[0];
+  assert.equal(result.body, q.body);
+  assert.deepEqual(result.choices, q.choices);
+  const saved = explanation(result);
+  for (const part of [
+    q.explanation,
+    ...q.distractors,
+    q.highYield,
+    q.answerEvidence,
+    q.warning,
+    'PDF page 1',
+  ])
+    assert.ok(saved.includes(part));
+  assert.throws(() =>
+    validateBatch(
+      batch({
+        ...q,
+        explanation: 'ع'.repeat(2500),
+        distractors: Array(10).fill('ع'.repeat(500)),
+        choices: Array(10).fill('Choice'),
+      }),
+      1,
+      2,
+      'extract',
+    ),
+  );
 });
