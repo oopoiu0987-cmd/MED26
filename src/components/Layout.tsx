@@ -1,16 +1,18 @@
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import ThemeToggle from './ThemeToggle';
-import { useAuth } from '../lib/auth';
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import ThemeToggle from "./ThemeToggle";
+import { useAuth } from "../lib/auth";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-full px-2.5 py-2 text-xs font-medium transition sm:px-4 sm:text-sm ${
-    isActive ? 'bg-accent/10 text-accent' : 'text-muted hover:text-fg'
+    isActive ? "bg-accent/10 text-accent" : "text-muted hover:text-fg"
   }`;
 
 export default function Layout() {
-  const { isStaff, ready } = useAuth();
+  const { isStaff, ready, user } = useAuth();
   const { pathname } = useLocation();
-  const isQuiz = /\/banks\/[^/]+\/(study|exam|review|deep-dive)$/.test(pathname);
+  const isQuiz = /\/banks\/[^/]+\/(study|exam|review|deep-dive)$/.test(
+    pathname,
+  );
   return (
     <div className="flex min-h-screen flex-col">
       <a
@@ -21,12 +23,30 @@ export default function Layout() {
       </a>
       <header className="sticky top-0 z-20 border-b border-border/70 bg-bg/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-3" aria-label="MED26 — الصفحة الرئيسية">
-            <img src="/brand/med26-violet.png" alt="MED26 — Jazan University" width="1850" height="850" className="brand-logo" />
-            <span className="hidden text-sm text-muted sm:inline">التعليم الطبي</span>
+          <Link
+            to="/"
+            className="flex items-center gap-3"
+            aria-label="MED26 — الصفحة الرئيسية"
+          >
+            <img
+              src="/brand/med26-violet.png"
+              alt="MED26 — Jazan University"
+              width="1850"
+              height="850"
+              className="brand-logo"
+            />
+            <span className="hidden text-sm text-muted sm:inline">
+              التعليم الطبي
+            </span>
           </Link>
           <div className="flex items-center gap-2">
-            <nav aria-label="التنقل الرئيسي" className="flex items-center gap-1">
+            <nav
+              aria-label="التنقل الرئيسي"
+              className="flex items-center gap-1"
+            >
+              <NavLink to="/dashboard" className={navClass}>
+                مساحتي
+              </NavLink>
               <NavLink to="/subjects" className={navClass}>
                 المواد
               </NavLink>
@@ -47,9 +67,9 @@ export default function Layout() {
       <main
         id="main-content"
         tabIndex={-1}
-        className={`mx-auto w-full flex-1 px-4 py-8 outline-none sm:px-6 sm:py-12 lg:px-8 ${isQuiz ? 'max-w-7xl' : 'max-w-6xl'}`}
+        className={`mx-auto w-full flex-1 px-4 py-8 outline-none sm:px-6 sm:py-12 lg:px-8 ${isQuiz ? "max-w-7xl" : "max-w-6xl"}`}
       >
-        <Outlet />
+        <Outlet key={user?.id ?? "guest"} />
       </main>
 
       <footer className="border-t border-border/70 py-6 text-center text-xs text-muted">

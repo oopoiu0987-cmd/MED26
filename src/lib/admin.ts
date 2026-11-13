@@ -42,6 +42,7 @@ export interface AdminBank {
 }
 
 export interface AdminQuestion {
+  archivedAt?: string|null;
   id: string;
   bankId: string;
   position: number;
@@ -364,6 +365,7 @@ export async function detachBankPdf(bankId: string): Promise<WriteResult> {
 // ---------- Questions ----------
 
 interface QuestionRow {
+  archived_at?: string|null;
   id: string;
   bank_id: string;
   position: number;
@@ -380,6 +382,7 @@ const toQuestion = (r: QuestionRow): AdminQuestion => ({
   body: r.body,
   choices: r.choices,
   correctIndex: r.correct_index,
+  archivedAt: r.archived_at,
   explanation: r.explanation ?? '',
 });
 
@@ -419,7 +422,8 @@ export async function updateQuestion(id: string, bankId: string, d: DraftQuestio
  * so the UI asks for confirmation first.
  */
 export async function deleteQuestion(id: string): Promise<void> {
-  await deleteRow('questions', id);
+  const { error } = await client().rpc('archive_questions', { p_ids: [id], p_archive: true });
+  if (error) throw error;
 }
 
 /** Atomic import through the replace_bank_questions RPC. Returns the number of questions written. */
