@@ -1,3 +1,4 @@
+import { authCallbackUrl, safeReturnPath } from "./deployment";
 import {
   createContext,
   useContext,
@@ -7,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { isSupabaseConfigured, supabase } from "./supabase";
+import { isSupabaseConfigured, supabase, backend } from "./supabase";
 
 export type Role = "owner" | "admin" | "student";
 
@@ -24,7 +25,7 @@ interface AuthContextValue {
   roleError: boolean;
   isGuest: boolean;
   isStaff: boolean;
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: (next?: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -110,11 +111,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       roleError,
       isGuest: !user,
       isStaff: currentRole === "owner" || currentRole === "admin",
-      signInWithGoogle: async () => {
+      signInWithGoogle: async (next = "/subjects") => {
         if (!supabase) throw new Error("Supabase is not configured.");
+        if (backend.preview) {
+          try {
+            sessionStorage.setItem("med26-auth-return", safeReturnPath(next));
+          } catch {
+            /* Callback safely falls back to Subjects. */
+          }
+        }
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
-          options: { redirectTo: `${window.location.origin}/subjects` },
+          options: {
+            redirectTo: backend.preview
+              ? authCallbackUrl(window.location.origin)
+              : `${window.location.origin}/subjects`,
+          },
         });
         if (error) throw error;
       },

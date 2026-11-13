@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { PDFDocument } from 'npm:pdf-lib@1.17.1';
 import {
   LIMITS,
+  importCorsPolicy,
   geminiDiagnostic,
   ImportError,
   record,
@@ -29,10 +30,13 @@ const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
       }),
   },
 });
-const allowedOrigins = [
-  'https://poetic-daffodil-d1058f.netlify.app',
-  'https://deploy-preview-3--poetic-daffodil-d1058f.netlify.app',
-] as const;
+const corsPolicy = importCorsPolicy({
+  mode: Deno.env.get('AI_IMPORT_DEPLOYMENT_MODE'), supabaseUrl: url,
+  stagingRef: Deno.env.get('AI_IMPORT_STAGING_PROJECT_REF'),
+  productionRef: Deno.env.get('AI_IMPORT_PRODUCTION_PROJECT_REF'),
+  previewOrigins: Deno.env.get('AI_IMPORT_ALLOWED_PREVIEW_ORIGINS'),
+});
+const allowedOrigins = corsPolicy.origins;
 // Preserve the manually verified model; no fallback or environment override.
 const model = 'gemini-3.6-flash';
 
@@ -369,6 +373,7 @@ export async function handler(req: Request): Promise<Response> {
   if (origin && allowedOrigins.some((allowed) => allowed === origin))
     headers['Access-Control-Allow-Origin'] = origin;
   const reply = (body: unknown, code = 200) => new Response(JSON.stringify(body), { status: code, headers });
+  if (!corsPolicy.valid) return reply({ error: 'staging_configuration_invalid' }, 503);
   if (!origin || !allowedOrigins.some((allowed) => allowed === origin))
     return reply({ error: 'origin_forbidden' }, 403);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });

@@ -1,3 +1,4 @@
+import {throwPlatformError} from './platformErrors';
 import { platformClient } from "./platform";
 import { UserError } from "./errors";
 
@@ -29,14 +30,14 @@ export async function listImages(
     .order("created_at");
   if (kind) query = query.eq("kind", kind);
   const { data, error } = await query;
-  if (error) throw error;
+  if (error) throwPlatformError(error);
   return data ?? [];
 }
 export async function imageUrl(path: string) {
   const { data, error } = await platformClient()
     .storage.from("question-images")
     .createSignedUrl(path, 60);
-  if (error) throw error;
+  if (error) throwPlatformError(error);
   return data.signedUrl;
 }
 /** Decode locally and re-encode: rejects SVG/HTML, strips EXIF and embedded metadata. */
@@ -87,7 +88,7 @@ export async function uploadImage(
   const { error } = await client.storage
     .from("question-images")
     .upload(path, blob, { contentType: "image/webp", upsert: false });
-  if (error) throw error;
+  if (error) throwPlatformError(error);
   const saved = await client
     .from("question_media")
     .insert({
@@ -111,7 +112,7 @@ export async function removeImage(id: string): Promise<void> {
     .eq("id", id)
     .select("path")
     .single();
-  if (error) throw error;
+  if (error) throwPlatformError(error);
   const removed = await platformClient()
     .storage.from("question-images")
     .remove([data.path]);

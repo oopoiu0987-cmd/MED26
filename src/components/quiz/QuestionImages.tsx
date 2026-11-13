@@ -1,3 +1,4 @@
+import { describeError } from "../../lib/errors";
 import { useNearViewport } from "../../lib/useNearViewport";
 import { useEffect, useState } from "react";
 import Modal from "../Modal";
@@ -100,7 +101,7 @@ export default function QuestionImages({
   if (data.error)
     return (
       <Notice tone="warning">
-        تعذّر تحميل مرفقات السؤال.{" "}
+        {describeError(data.error)}{" "}
         <ActionButton onClick={data.reload}>إعادة المحاولة</ActionButton>
       </Notice>
     );

@@ -1,3 +1,4 @@
+import {throwPlatformError} from './platformErrors';
 import { supabase } from "./supabase";
 import { UserError } from "./errors";
 import type { PublicQuestion } from "./quiz";
@@ -12,7 +13,7 @@ export async function rpc<T>(
   args: Record<string, unknown> = {},
 ): Promise<T> {
   const { data, error } = await platformClient().rpc(name, args);
-  if (error) throw error;
+  if (error) throwPlatformError(error);
   return data as T;
 }
 export interface Topic {
@@ -104,7 +105,7 @@ export async function listDecks(): Promise<Deck[]> {
     .select("id,lesson_id,title,is_published")
     .order("created_at")
     .limit(500);
-  if (error) throw error;
+  if (error) throwPlatformError(error);
   return data ?? [];
 }
 export async function loadDeck(

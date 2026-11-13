@@ -258,3 +258,21 @@ export function retryCountdown(code: string, seconds: number) {
       ? Math.max(0, Math.min(3600, Math.ceil(seconds)))
       : 0;
 }
+
+/** Staging CORS cannot add an origin to the production deployment's fixed policy. */
+export function importCorsPolicy(config: {
+  mode?: string; supabaseUrl?: string; stagingRef?: string; productionRef?: string; previewOrigins?: string;
+}): { valid: boolean; origins: string[] } {
+  const production = ['https://poetic-daffodil-d1058f.netlify.app',
+    'https://deploy-preview-3--poetic-daffodil-d1058f.netlify.app'];
+  if (!config.mode || config.mode === 'production') return { valid: true, origins: production };
+  const denied = { valid: false, origins: [] as string[] };
+  if (config.mode !== 'staging' || !config.stagingRef || !config.productionRef ||
+      config.stagingRef === config.productionRef || !/^[a-z0-9]+$/.test(config.stagingRef) ||
+      !/^[a-z0-9]+$/.test(config.productionRef) ||
+      config.supabaseUrl !== `https://${config.stagingRef}.supabase.co`) return denied;
+  const origins = [...new Set((config.previewOrigins ?? '').split(',').map(x => x.trim()).filter(Boolean))];
+  if (!origins.length || origins.length > 10 || origins.some(origin =>
+    !/^https:\/\/deploy-preview-[1-9]\d*--poetic-daffodil-d1058f\.netlify\.app$/.test(origin))) return denied;
+  return { valid: true, origins };
+}

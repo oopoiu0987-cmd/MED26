@@ -260,6 +260,24 @@ export function retryCountdown(code: string, seconds: number) {
       : 0;
 }
 
+/** Staging CORS cannot add an origin to the production deployment's fixed policy. */
+export function importCorsPolicy(config: {
+  mode?: string; supabaseUrl?: string; stagingRef?: string; productionRef?: string; previewOrigins?: string;
+}): { valid: boolean; origins: string[] } {
+  const production = ['https://poetic-daffodil-d1058f.netlify.app',
+    'https://deploy-preview-3--poetic-daffodil-d1058f.netlify.app'];
+  if (!config.mode || config.mode === 'production') return { valid: true, origins: production };
+  const denied = { valid: false, origins: [] as string[] };
+  if (config.mode !== 'staging' || !config.stagingRef || !config.productionRef ||
+      config.stagingRef === config.productionRef || !/^[a-z0-9]+$/.test(config.stagingRef) ||
+      !/^[a-z0-9]+$/.test(config.productionRef) ||
+      config.supabaseUrl !== `https://${config.stagingRef}.supabase.co`) return denied;
+  const origins = [...new Set((config.previewOrigins ?? '').split(',').map(x => x.trim()).filter(Boolean))];
+  if (!origins.length || origins.length > 10 || origins.some(origin =>
+    !/^https:\/\/deploy-preview-[1-9]\d*--poetic-daffodil-d1058f\.netlify\.app$/.test(origin))) return denied;
+  return { valid: true, origins };
+}
+
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { PDFDocument } from 'npm:pdf-lib@1.17.1';
 
@@ -276,10 +294,13 @@ const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
       }),
   },
 });
-const allowedOrigins = [
-  'https://poetic-daffodil-d1058f.netlify.app',
-  'https://deploy-preview-3--poetic-daffodil-d1058f.netlify.app',
-] as const;
+const corsPolicy = importCorsPolicy({
+  mode: Deno.env.get('AI_IMPORT_DEPLOYMENT_MODE'), supabaseUrl: url,
+  stagingRef: Deno.env.get('AI_IMPORT_STAGING_PROJECT_REF'),
+  productionRef: Deno.env.get('AI_IMPORT_PRODUCTION_PROJECT_REF'),
+  previewOrigins: Deno.env.get('AI_IMPORT_ALLOWED_PREVIEW_ORIGINS'),
+});
+const allowedOrigins = corsPolicy.origins;
 // Preserve the manually verified model; no fallback or environment override.
 const model = 'gemini-3.6-flash';
 
@@ -616,6 +637,7 @@ export async function handler(req: Request): Promise<Response> {
   if (origin && allowedOrigins.some((allowed) => allowed === origin))
     headers['Access-Control-Allow-Origin'] = origin;
   const reply = (body: unknown, code = 200) => new Response(JSON.stringify(body), { status: code, headers });
+  if (!corsPolicy.valid) return reply({ error: 'staging_configuration_invalid' }, 503);
   if (!origin || !allowedOrigins.some((allowed) => allowed === origin))
     return reply({ error: 'origin_forbidden' }, 403);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });

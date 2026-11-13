@@ -9,6 +9,10 @@ This is a reviewable source update based on **PR #3 commit `230c27d`**. It has n
 - [Release report, tests, limits, and checklist](PLATFORM_RELEASE.md)
 - Existing [0007](../supabase/migrations/0007_ai_import.sql) and [0008](../supabase/migrations/0008_ai_import_recovery.sql) remain unchanged. **Never rerun applied migrations.**
 
+## PR #4 preview isolation and repairs
+
+For this PR's preview, follow [PR4_PREVIEW_TESTING.md](PR4_PREVIEW_TESTING.md) first. Deploy previews now require dedicated staging settings and refuse production fallback. It covers the exact staging Auth callback, migration checks, and staging-only AI CORS. These settings do not authorize changing production.
+
 ## Minimum manual steps
 
 1. **Review and back up.** In Safari, open the source update and Supabase Dashboard in Split View. Select the existing MED26 project; check its project reference carefully. Obtain your normal database backup/export before release. Prefer a free staging project for the first application of this migration. Do not paste tokens or secrets into chat, GitHub, or screenshots.
@@ -29,7 +33,7 @@ If it has never been installed, after applying only missing 0007/0008 migrations
 1. Open the complete [standalone source](deployment/ai-import.ts) using Raw view. In Supabase **Edge Functions**, open/create **`ai-import`**, replace `index.ts` with the whole file, and deliberately deploy it when ready.
 2. Set platform **Verify JWT** to **off**, matching `supabase/config.toml`. The handler still requires and verifies the user's bearer JWT through Supabase Auth and checks the current database staff role on every request. Do not remove those checks. Existing 0008 installations updating an older worker should pause processing and let its 100-second leases expire before applying/deploying the matched 0008 source.
 3. Confirm the secret **name** `GEMINI_API_KEY` exists server-side. Supabase supplies its own service credentials. Do not copy secret values anywhere, add Gemini keys to Vite/Netlify, change model quotas, enable billing, or add fallback providers. The preserved model is `gemini-3.6-flash`.
-4. Keep the exact existing CORS origins: `https://poetic-daffodil-d1058f.netlify.app` and `https://deploy-preview-3--poetic-daffodil-d1058f.netlify.app`. A different preview hostname is intentionally denied. Do not use `*`, permit missing/null origins, or weaken role enforcement to make a preview work.
+4. Keep the exact existing CORS origins: `https://poetic-daffodil-d1058f.netlify.app` and `https://deploy-preview-3--poetic-daffodil-d1058f.netlify.app`. A different preview hostname is intentionally denied by production. A separately identified staging function can explicitly permit PR #4 as described in the preview guide. Do not use `*`, permit missing/null origins, or weaken role enforcement to make a preview work.
 
 ## Investigating a 403 safely
 

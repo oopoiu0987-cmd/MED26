@@ -1,3 +1,5 @@
+import { backend } from "../lib/supabase";
+import { Notice } from "./admin/ui";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import ThemeToggle from "./ThemeToggle";
 import { useAuth } from "../lib/auth";
@@ -69,7 +71,11 @@ export default function Layout() {
         tabIndex={-1}
         className={`mx-auto w-full flex-1 px-4 py-8 outline-none sm:px-6 sm:py-12 lg:px-8 ${isQuiz ? "max-w-7xl" : "max-w-6xl"}`}
       >
-        <Outlet key={user?.id ?? "guest"} />
+        {backend.error ? (
+          <Notice tone="error">{backend.error}</Notice>
+        ) : (
+          <Outlet key={user?.id ?? "guest"} />
+        )}
       </main>
 
       <footer className="border-t border-border/70 py-6 text-center text-xs text-muted">

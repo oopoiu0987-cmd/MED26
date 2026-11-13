@@ -24,7 +24,7 @@ media={'id':ID(70),'question_id':Q,'kind':'question','path':f'{Q}/{ID(70)}.webp'
 deck={'id':DECK,'lesson_id':LESSON,'title':'Cardiology · أساسيات القلب','is_published':True}
 card={'id':CARD,'deck_id':DECK,'front':'What is the normal cardiac pacemaker?','back':'العقدة الجيبية Sinoatrial node — تقع في الأذين الأيمن Right atrium.','position':0}
 bank={'id':BANK,'lesson_id':LESSON,'title':'Cardiology · بنك القلب','description':'مراجعة منظمة لأساسيات القلب','question_count':2,'pdf_path':f'{BANK}/test.pdf','sort_order':0,'is_published':True}
-async def scenario(p,role='student',width=1280,height=900,theme='dark',open_session=False):
+async def scenario(p,role='student',width=1280,height=900,theme='dark',open_session=False,backend_url='http://127.0.0.1:54321'):
  context=await BROWSER.new_context(viewport={'width':width,'height':height},device_scale_factor=1)
  page=await context.new_page();page.set_default_timeout(15000);page.on('dialog',lambda d:asyncio.create_task(d.accept()));errors=[];calls=[];attempt_answers={};flags=[]
  abandoned=[False]
@@ -32,7 +32,7 @@ async def scenario(p,role='student',width=1280,height=900,theme='dark',open_sess
  payload=base64.urlsafe_b64encode(json.dumps({'sub':USER,'exp':int(time.time())+36000,'role':'authenticated','aud':'authenticated'}).encode()).decode().rstrip('=')
  token=f'eyJhbGciOiJIUzI1NiJ9.{payload}.test'
  session={'access_token':token,'refresh_token':'test-refresh-token','token_type':'bearer','expires_in':36000,'expires_at':int(time.time())+36000,'user':{'id':USER,'aud':'authenticated','role':'authenticated','email':'fixture@example.test','app_metadata':{'provider':'google'},'user_metadata':{'full_name':'طالب MED26'},'created_at':'2026-01-01T00:00:00Z'}}
- await page.add_init_script((f"localStorage.setItem('sb-127-auth-token',JSON.stringify({json.dumps(session)}));" if role!='guest' else '')+f"localStorage.setItem('med26-theme','{theme}');")
+ await page.add_init_script((f"localStorage.setItem('sb-{urlparse(backend_url).hostname.split('.')[0]}-auth-token',JSON.stringify({json.dumps(session)}));" if role!='guest' else '')+f"localStorage.setItem('med26-theme','{theme}');")
  async def route_handler(route):
   req=route.request;u=urlparse(req.url);path=u.path;params=parse_qs(u.query);method=req.method;name=path.rsplit('/',1)[-1];calls.append((method,path))
   cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}
@@ -88,7 +88,7 @@ async def scenario(p,role='student',width=1280,height=900,theme='dark',open_sess
    if name=='activity_log':return await respond([{'id':1,'actor_id':USER,'action':'publish','entity':'question_banks','entity_id':BANK,'created_at':'2026-11-13T10:00:00Z'}])
    return await respond([])
   return await respond({'unexpected':path},404)
- await page.route('http://127.0.0.1:54321/**',route_handler)
+ await page.route(backend_url+'/**',route_handler)
  return context,page,errors,calls
 
 async def layout_case(p,width,height,theme):
@@ -171,4 +171,4 @@ async def main():
    await asyncio.gather(*(limited(w,h,t) for w,h in [(390,844),(820,1180),(1440,1000)] for t in ['light','dark']))
    await admin_case(p);await permission_case(p);await regression_case(p);await abandon_case(p)
   finally:await BROWSER.close()
-asyncio.run(main())
+if __name__=='__main__':asyncio.run(main())

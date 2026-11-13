@@ -1,3 +1,4 @@
+import AuthCallbackPage from './pages/AuthCallbackPage';
 import { lazy, Suspense } from "react";
 import { LoadingBlock } from "./components/admin/ui";
 import { Route, Routes } from "react-router-dom";
@@ -33,6 +34,7 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<WelcomePage />} />
+          <Route path="auth/callback" element={<AuthCallbackPage/>} />
           <Route path="entry" element={<EntryPage />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="review" element={<ReviewHub />} />

@@ -61,7 +61,13 @@ export function StaffGate() {
     );
   }
   if (!user)
-    return <Navigate to="/entry" replace state={{ from: location.pathname }} />;
+    return (
+      <Navigate
+        to={`/entry?next=${encodeURIComponent(location.pathname + location.search)}`}
+        replace
+        state={{ from: location.pathname + location.search }}
+      />
+    );
   if (!isStaff) {
     return (
       <EmptyState

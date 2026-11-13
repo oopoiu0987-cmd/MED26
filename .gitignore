@@ -30,3 +30,6 @@ pnpm-debug.log*
 
 # Local verification scratch files
 work/
+
+# Python browser-test caches
+__pycache__/
