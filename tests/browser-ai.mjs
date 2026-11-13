@@ -60,7 +60,7 @@ try {
         let response =
           body.action === 'list'
             ? { jobs: [] }
-            : body.action === 'start'
+            : body.action === 'start' || (body.action === 'status' && processCalls < 2)
               ? { ...result, job: { ...result.job, status: 'pending', completed: 0 }, questions: [] }
               : result;
         if (body.action === 'process') {

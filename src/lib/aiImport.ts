@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { validatePdf } from './pdfRules';
+import { retryCountdown } from '../../supabase/functions/ai-import/core';
 import type { DraftQuestion } from './questionImport';
 export { explanation as aiExplanation } from '../../supabase/functions/ai-import/core';
 export type { AiQuestion } from '../../supabase/functions/ai-import/core';
@@ -23,6 +24,11 @@ export interface AiStatus {
     error: string | null;
     importedCount: number | null;
     review: ReviewQuestion[] | null;
+    retryLimitReached?: boolean;
+    recoveryAvailable?: boolean;
+    adaptive?: boolean;
+    completedParts?: number;
+    retryAfter?: number;
   };
   questions: AiQuestion[];
   warnings: string[];
@@ -45,9 +51,26 @@ const errors: Record<string, string> = {
   rate_limit: 'انتظر قليلاً قبل معالجة الجزء التالي.',
   daily_call_limit: 'تم بلوغ حد الاستخدام اليومي للمشروع. استأنف غداً.',
   daily_job_limit: 'تم بلوغ حد المهام اليومي (3 افتراضياً). يمكنك استئناف مهمة سابقة.',
+  hosted_runtime_limit:
+    'أوقفت منصة Supabase الطلب بسبب حد موارد التشغيل. النتائج السابقة محفوظة؛ أعد فتح المهمة بعد انتهاء القفل.',
+  hosted_request_timeout: 'انتهت مهلة الطلب في منصة Supabase. أعد فتح المهمة للتحقق من النتائج المحفوظة.',
   request_limit: 'طلبات كثيرة. انتظر دقيقة.',
   job_size_limit: 'نتائج الملف كبيرة جداً. قسّم PDF إلى ملفات أصغر.',
-  retry_limit: 'وصل هذا الجزء إلى حد المحاولات (3). قسّم الملف أو ابدأ مهمة جديدة لاحقاً.',
+  retry_limit:
+    'استُنفدت محاولات هذا الجزء. الانتظار لا يعيد المحاولات؛ استخدم الاسترداد المحدود مع الاحتفاظ بالنتائج المكتملة.',
+  recovery_limit:
+    'استُنفدت فرص الاسترداد لهذا الجزء. النتائج محفوظة؛ يلزم فحص المصدر أو إعدادات الخدمة قبل المتابعة.',
+  provider_timeout: 'انتهت مهلة Gemini. حُفظت النتائج المكتملة وستُستخدم صفحة هدف واحدة عند الاستئناف.',
+  provider_network_error: 'تعذّر الاتصال بـ Gemini. النتائج المكتملة محفوظة؛ حاول لاحقاً.',
+  provider_rate_limited:
+    'رفض Gemini الطلب بسبب الحصة أو معدل الطلبات. انتظر المدة المحددة دون ترقية أو تفعيل الفوترة.',
+  provider_unavailable: 'حدث عطل مؤقت لدى Gemini. انتظر ثم استأنف المهمة.',
+  internal_processing_error:
+    'حدث خطأ داخلي أثناء معالجة الملف، وليس انتهاء مهلة Gemini. النتائج المكتملة محفوظة.',
+  persistence_error: 'تعذّر تأكيد حفظ النتيجة. حدّث المهمة وتحقق من التقدم قبل إعادة المحاولة.',
+  migration_required: 'يلزم تطبيق ترحيل الاسترداد 0008 قبل استخدام هذا الإصدار.',
+  request_budget_exhausted:
+    'استغرق تجهيز الطلب وقتاً طويلاً. أُوقفت المعالجة قبل تجاوز حد التشغيل؛ استأنف لاحقاً.',
   batch_busy: 'هذا الجزء قيد المعالجة. انتظر حتى تنتهي المهلة ثم استأنف.',
   source_changed: 'تغيّر الملف الأصلي. ألغِ المهمة وابدأ مجدداً.',
   unpublish_before_import: 'ألغِ نشر البنك أولاً قبل استيراد أسئلة الذكاء الاصطناعي.',
@@ -58,6 +81,7 @@ export class AiRequestError extends Error {
     public retryAfter = 0,
   ) {
     super(errors[code] ?? 'تعذّر إتمام الطلب. تحقق من الاتصال وإعدادات الخدمة ثم أعد المحاولة.');
+    this.retryAfter = retryCountdown(code, retryAfter);
   }
 }
 export async function aiRequest<T>(body: Record<string, unknown>): Promise<T> {
@@ -73,6 +97,10 @@ export async function aiRequest<T>(body: Record<string, unknown>): Promise<T> {
     } catch {
       /* No private error logging. */
     }
+    const platformCode = error.context?.headers?.get('sb-error-code');
+    if (platformCode === 'WORKER_LIMIT' || platformCode === 'WORKER_RESOURCE_LIMIT')
+      code = 'hosted_runtime_limit';
+    else if (platformCode === 'IDLE_TIMEOUT') code = 'hosted_request_timeout';
     throw new AiRequestError(code, retryAfter);
   }
   if (data?.error) throw new AiRequestError(data.error, data.retryAfter);

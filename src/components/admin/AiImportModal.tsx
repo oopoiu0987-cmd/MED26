@@ -38,6 +38,7 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
+  const [retryBlocked, setRetryBlocked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
   const stop = useRef(false);
@@ -64,13 +65,19 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
   }, [wait]);
   const apply = (next: AiStatus) => {
     setStatus(next);
+    setRetryBlocked(Boolean(next.job.retryLimitReached));
+    if (next.job.retryLimitReached) setWait(0);
+    else if (next.job.retryAfter) setWait(next.job.retryAfter);
     if (next.job.error) setError(new AiRequestError(next.job.error).message);
     if (next.job.status === 'complete')
       setReview(next.job.review ?? next.questions.map((q) => ({ ...q, selected: false, reviewed: false })));
   };
   const showError = (e: unknown) => {
     setError(e instanceof Error ? e.message : 'تعذّر إتمام الطلب.');
-    if (e instanceof AiRequestError) setWait(e.retryAfter);
+    if (e instanceof AiRequestError) {
+      setWait(e.retryAfter);
+      if (['retry_limit', 'recovery_limit'].includes(e.code)) setRetryBlocked(true);
+    }
   };
   const run = async (id: string) => {
     if (active.current) return;
@@ -90,7 +97,14 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
           await new Promise((resolve) => window.setTimeout(resolve, 1000));
       }
     } catch (e) {
-      if (mounted.current) showError(e);
+      if (mounted.current) {
+        try {
+          apply(await aiRequest<AiStatus>({ action: 'status', jobId: id }));
+        } catch {
+          /* Keep original failure. */
+        }
+        showError(e);
+      }
     } finally {
       active.current = false;
       if (mounted.current) setRunning(false);
@@ -132,6 +146,18 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
     setError(null);
     try {
       apply(await aiRequest<AiStatus>({ action: 'status', jobId: id }));
+    } catch (e) {
+      showError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const recover = async () => {
+    if (!status) return;
+    setBusy(true);
+    setError(null);
+    try {
+      apply(await aiRequest<AiStatus>({ action: 'recover', jobId: status.job.id }));
     } catch (e) {
       showError(e);
     } finally {
@@ -381,16 +407,32 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
                   </a>
                 )}
               </div>
-              {wait > 0 && (
+              {!retryBlocked && wait > 0 && (
                 <p role="status" className="text-sm text-accent">
                   الانتظار للحصة المجانية: {wait} ثانية
                 </p>
+              )}
+              {status.job.adaptive && (
+                <Notice tone="warning">
+                  المعالجة التكيفية: صفحة هدف واحدة لكل طلب. الأجزاء المكتملة محفوظة (
+                  {status.job.completedParts ?? 0} في الدفعة الحالية).
+                </Notice>
+              )}
+              {retryBlocked && (
+                <Notice tone="warning">
+                  توقفت المحاولات لهذا الجزء. لا توجد مهلة انتظار تعيدها تلقائياً؛ النتائج المكتملة محفوظة.
+                </Notice>
+              )}
+              {retryBlocked && status.job.recoveryAvailable && (
+                <ActionButton disabled={busy || running} onClick={recover}>
+                  استرداد محدود بدفعات أصغر — الاحتفاظ بالنتائج
+                </ActionButton>
               )}
               {status.job.status === 'pending' && (
                 <div className="flex flex-wrap gap-2">
                   <ActionButton
                     variant="primary"
-                    disabled={busy || running || wait > 0}
+                    disabled={busy || running || wait > 0 || retryBlocked}
                     onClick={() => run(status.job.id)}
                   >
                     بدء / استئناف المعالجة
@@ -521,7 +563,7 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
                               No confirmed answer. Select the correct option after checking the source.
                             </p>
                           )}
-                          </div>
+                        </div>
                         <div dir="rtl" lang="ar" className="space-y-3 text-right">
                           <Field id={`ai-exp-${i}`} label="الشرح العلمي — English medical terminology">
                             <textarea
@@ -534,11 +576,7 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
                             />
                           </Field>
                           {q.distractors.map((v, n) => (
-                            <Field
-                              key={n}
-                              id={`ai-d-${i}-${n}`}
-                              label={`تفسير صحة أو خطأ الخيار ${n + 1}`}
-                            >
+                            <Field key={n} id={`ai-d-${i}-${n}`} label={`تفسير صحة أو خطأ الخيار ${n + 1}`}>
                               <textarea
                                 id={`ai-d-${i}-${n}`}
                                 className={inputCls}

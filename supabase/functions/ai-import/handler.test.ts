@@ -33,6 +33,8 @@ Deno.test(
     let providerCalls = 0,
       finishes = 0,
       claimError = false,
+      claimLimit = false,
+      finishFail = false,
       claims = 0;
     const pdf = await PDFDocument.create();
     pdf.addPage();
@@ -71,10 +73,15 @@ Deno.test(
       if (path.includes('/rpc/ai_import_guard') || path.includes('/rpc/ai_import_source')) return json(null);
       if (path.includes('/rpc/ai_import_claim')) {
         claims++;
-        return claimError ? json({ message: 'rate_limit' }, 400) : json({ lease: jobId, index: 0 });
+        return claimLimit
+          ? json({ message: 'retry_limit' }, 400)
+          : claimError
+            ? json({ message: 'rate_limit', details: '90' }, 400)
+            : json({ lease: jobId, index: 0, part: 0, start: 1, end: 1, count: 1, adaptive: false });
       }
       if (path.includes('/rpc/ai_import_finish')) {
         const b = await req.json();
+        if (finishFail && b.p_result) return json({ message: 'database temporarily unavailable' }, 500);
         if (b.p_result) {
           completed = true;
           finishes++;
@@ -212,7 +219,10 @@ Deno.test(
       );
       assert(finishes === 0, 'Provider failure saved as success');
       providerStatus = 503;
-      assert((await call({ action: 'process', jobId })).status === 429, 'Provider outage not retryable');
+      assert(
+        (await call({ action: 'process', jobId })).status === 503,
+        'Provider outage not classified separately',
+      );
       providerStatus = 200;
       timedOut = true;
       assert((await call({ action: 'process', jobId })).status === 504, 'Timeout not recoverable');
@@ -220,6 +230,19 @@ Deno.test(
       finishReason = 'MAX_TOKENS';
       assert((await call({ action: 'process', jobId })).status === 422, 'Truncated response accepted');
       assert(finishes === 0, 'Incomplete batch committed');
+      claimLimit = true;
+      const exhausted = await call({ action: 'process', jobId });
+      assert(
+        exhausted.status === 409 && !exhausted.headers.has('Retry-After'),
+        'Exhausted batch received countdown',
+      );
+      assert((await exhausted.json()).retryAfter === 0, 'Retry exhaustion has a delay');
+      claimLimit = false;
+      finishReason = 'STOP';
+      finishFail = true;
+      const internal = await call({ action: 'process', jobId });
+      assert(internal.status !== 504, 'Persistence failure misclassified as provider timeout');
+      finishFail = false;
       finishReason = 'STOP';
       response = await call({ action: 'process', jobId });
       assert(response.status === 200, 'Valid PDF processing failed');

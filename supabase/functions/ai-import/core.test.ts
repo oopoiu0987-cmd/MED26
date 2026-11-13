@@ -9,6 +9,7 @@ import {
   batchCount,
   explanation,
   geminiDiagnostic,
+  retryCountdown,
   prompt,
   LIMITS,
 } from './core.ts';
@@ -193,4 +194,12 @@ test('Gemini diagnostics never include raw messages, credentials, tokens or docu
   }
   assert.equal(geminiDiagnostic(200, 'gemini-3.6-flash', null).providerStatus, 'OK');
   assert.equal(geminiDiagnostic(null, 'gemini-3.6-flash', null).reason, 'timeout_or_network');
+});
+
+test('retry exhaustion cannot produce a countdown; transient delays remain bounded', () => {
+  for (const code of ['retry_limit', 'recovery_limit', 'internal_processing_error'])
+    assert.equal(retryCountdown(code, 60), 0);
+  assert.equal(retryCountdown('provider_rate_limited', 90), 90);
+  assert.equal(retryCountdown('provider_timeout', Infinity), 0);
+  assert.equal(retryCountdown('rate_limit', 99999), 3600);
 });
