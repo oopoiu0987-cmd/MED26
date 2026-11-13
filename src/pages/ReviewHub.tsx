@@ -88,12 +88,15 @@ export default function ReviewHub() {
               description="لا توجد أسئلة في هذه المجموعة الآن."
               action={
                 <ActionButton
+                  variant="primary"
                   onClick={() => {
-                    data.reload();
+                    // Start a new review round with a fresh queue; saved answers stay in history.
+                    setFeedback({});
                     setIndex(0);
+                    data.reload();
                   }}
                 >
-                  تحديث القائمة
+                  إعادة المراجعة
                 </ActionButton>
               }
             />

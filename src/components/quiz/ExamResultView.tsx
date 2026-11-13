@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import QuestionImages from "./QuestionImages";
 import QuestionDetails from "./QuestionDetails";
 import QuestionTools from "./QuestionTools";
@@ -11,10 +12,12 @@ interface Props {
   result: ScoredResult;
   onRestart: () => void;
   backTo: string;
+  /** Attempt history shown below the score. */
+  history?: ReactNode;
 }
 
 /** Final exam report: score, then every question with the chosen answer, the correct answer and the explanation. */
-export default function ExamResultView({ result, onRestart, backTo }: Props) {
+export default function ExamResultView({ result, onRestart, backTo, history }: Props) {
   const pct =
     result.total > 0 ? Math.round((result.score / result.total) * 100) : 0;
   const unanswered = result.items.filter((i) => i.selected === null).length;
@@ -32,7 +35,7 @@ export default function ExamResultView({ result, onRestart, backTo }: Props) {
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <ActionButton variant="primary" onClick={onRestart}>
-            امتحان جديد
+            إعادة الاختبار
           </ActionButton>
           <Link
             to={backTo}
@@ -64,6 +67,12 @@ export default function ExamResultView({ result, onRestart, backTo }: Props) {
           },
         )}
       </section>
+      {history && (
+        <section aria-label="سجل المحاولات" className="rounded-3xl border border-border bg-surface p-6 shadow-sm">
+          <h2 className="mb-4 text-lg font-semibold">سجل المحاولات</h2>
+          {history}
+        </section>
+      )}
       <ol className="space-y-4">
         {result.items.map((item, i) => {
           const skipped = item.selected === null;

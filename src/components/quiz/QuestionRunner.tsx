@@ -22,6 +22,10 @@ interface Props {
   emptyText: string;
   /** Start at the first unanswered question (study) or the first question (review). */
   startAtFirstUnanswered?: boolean;
+  /** Label for the restart button on the completion screen. */
+  restartLabel?: string;
+  /** Start a new session that ignores earlier answers (opened from a "البدء من جديد" link). */
+  freshStart?: boolean;
 }
 
 /**
@@ -34,17 +38,23 @@ export default function QuestionRunner({
   emptyTitle,
   emptyText,
   startAtFirstUnanswered = true,
+  restartLabel = "البدء من جديد",
+  freshStart = false,
 }: Props) {
   const [index, setIndex] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<Record<string, Feedback>>({});
+  // A fresh session ignores earlier answers: they are shown as history, not as locked answers.
+  const [fresh, setFresh] = useState(freshStart);
+  const lockPrior = startAtFirstUnanswered && !fresh;
   const act = useAction();
 
   // Pick the starting question once the questions and progress are known.
   useEffect(() => {
     if (index !== null || learning.loading || questions.length === 0) return;
-    const firstOpen = startAtFirstUnanswered
-      ? questions.findIndex((q) => !learning.answers.has(q.id))
-      : 0;
+    const firstOpen =
+      startAtFirstUnanswered && !fresh
+        ? questions.findIndex((q) => !learning.answers.has(q.id))
+        : 0;
     setIndex(firstOpen === -1 ? 0 : firstOpen);
   }, [
     index,
@@ -58,8 +68,7 @@ export default function QuestionRunner({
   const current = index !== null ? questions[index] : undefined;
   const prior = current ? learning.answers.get(current.id) : undefined;
   useEffect(() => {
-    if (!startAtFirstUnanswered || !current || !prior || feedback[current.id])
-      return;
+    if (!lockPrior || !current || !prior || feedback[current.id]) return;
     let active = true;
     (learning.registered
       ? answerFeedback(current.id)
@@ -85,15 +94,21 @@ export default function QuestionRunner({
     return <EmptyState title={emptyTitle} description={emptyText} />;
   if (index === null) return null;
 
-  const answeredCount = questions.filter((q) =>
-    learning.answers.has(q.id),
-  ).length;
+  const answeredCount = fresh
+    ? Object.keys(feedback).length
+    : questions.filter((q) => learning.answers.has(q.id)).length;
   const fb = current ? feedback[current.id] : undefined;
-  const selected =
-    fb?.selected ?? (startAtFirstUnanswered ? prior?.selected : null) ?? null;
+  const selected = fb?.selected ?? (lockPrior ? prior?.selected : null) ?? null;
+
+  const restart = () => {
+    setFeedback({});
+    setFresh(true);
+    setIndex(0);
+    act.setError(null);
+  };
 
   const choose = async (i: number) => {
-    if (fb || (startAtFirstUnanswered && prior)) return; // one answer per question in study mode
+    if (fb || (lockPrior && prior)) return; // one answer per question in a session
     const result = await act.run(() => learning.submit(current!.id, i));
     if (result)
       setFeedback((f) => ({ ...f, [current!.id]: { selected: i, result } }));
@@ -106,8 +121,8 @@ export default function QuestionRunner({
         title="انتهيت من هذه المجموعة"
         description={`أجبت عن ${answeredCount} من ${questions.length} سؤالاً.`}
         action={
-          <ActionButton variant="secondary" onClick={() => setIndex(0)}>
-            البدء من جديد
+          <ActionButton variant="primary" onClick={restart}>
+            {restartLabel}
           </ActionButton>
         }
       />

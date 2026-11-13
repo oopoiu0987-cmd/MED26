@@ -6,6 +6,7 @@ import { LoadingBlock, Notice } from '../../components/admin/ui';
 import NotFoundPage from '../NotFoundPage';
 import { getBank } from '../../lib/catalog';
 import { useLearning } from '../../lib/learning';
+import { useRestartParam } from '../../lib/useRestartParam';
 import { listPublicQuestions } from '../../lib/quiz';
 import { useAsync } from '../../lib/useAsync';
 
@@ -14,6 +15,7 @@ export default function StudyPage() {
   const bank = useAsync(() => getBank(bankId), bankId);
   const questions = useAsync(() => listPublicQuestions(bankId), bankId);
   const learning = useLearning(bankId);
+  const freshStart = useRestartParam();
 
   if (!bank.loading && !bank.error && bank.data === null) return <NotFoundPage />;
 
@@ -39,6 +41,8 @@ export default function StudyPage() {
           learning={learning}
           emptyTitle="لا توجد أسئلة بعد"
           emptyText="ستظهر الأسئلة هنا عند إضافتها إلى البنك."
+          freshStart={freshStart}
+          restartLabel="إعادة التدريب"
         />
       )}
     </>

@@ -106,16 +106,31 @@ export default function FlashcardsPage() {
           }
           description="ستظهر البطاقات المنشورة هنا. يمكنك عرض جميع البطاقات للمذاكرة الحرة."
           action={
-            list.length ? (
-              <ActionButton
-                onClick={() => {
-                  setIndex(0);
-                  setFlipped(false);
-                }}
-              >
-                مراجعة البطاقات المتبقية
-              </ActionButton>
-            ) : undefined
+            <div className="flex flex-wrap justify-center gap-3">
+              {list.length > 0 && (
+                <ActionButton
+                  onClick={() => {
+                    setIndex(0);
+                    setFlipped(false);
+                  }}
+                >
+                  مراجعة البطاقات المتبقية
+                </ActionButton>
+              )}
+              {completed.size > 0 && (
+                <ActionButton
+                  variant="primary"
+                  onClick={() => {
+                    // Shows the deck again in this session. Review history on the server is kept.
+                    setCompleted(new Set());
+                    setIndex(0);
+                    setFlipped(false);
+                  }}
+                >
+                  إعادة البطاقات
+                </ActionButton>
+              )}
+            </div>
           }
         />
       )}
