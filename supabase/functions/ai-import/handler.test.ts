@@ -3,7 +3,9 @@ import { PDFDocument } from 'npm:pdf-lib@1.17.1';
 Deno.env.set('SUPABASE_URL', 'https://supabase.invalid');
 Deno.env.set('SUPABASE_SERVICE_ROLE_KEY', 'test-only-service-placeholder');
 Deno.env.set('GEMINI_API_KEY', 'test-only-provider-placeholder');
-Deno.env.set('AI_IMPORT_ALLOWED_ORIGINS', 'http://localhost:5173');
+// Environment values must not broaden the fixed production CORS allowlist.
+Deno.env.set('AI_IMPORT_ALLOWED_ORIGINS', 'https://evil.invalid');
+Deno.env.set('AI_IMPORT_MODEL', 'gemini-3.8-flash');
 const { handler } = await import('./handler.ts');
 const user = '00000000-0000-0000-0000-000000000001',
   bank = '00000000-0000-0000-0000-000000000010',
@@ -15,6 +17,11 @@ Deno.test(
   'handler verifies JWT and DB roles, bounds requests, rejects malformed PDFs and provider failures',
   async () => {
     const realFetch = globalThis.fetch;
+    const originalInfo = console.info;
+    const diagnosticLogs: string[] = [];
+    console.info = (...values: unknown[]) => {
+      diagnosticLogs.push(JSON.stringify(values));
+    };
     let role = 'admin',
       anonymous = false,
       invalidToken = false,
@@ -100,17 +107,25 @@ Deno.test(
       if (req.url.startsWith('https://generativelanguage.googleapis.com/')) {
         providerCalls++;
         if (timedOut) throw new DOMException('mock timeout', 'TimeoutError');
-        assert(req.url.includes('/gemini-3.8-flash:generateContent'), 'Wrong model');
+        assert(req.url.includes('/gemini-3.6-flash:generateContent'), 'Wrong model');
         const body = await req.json();
         assert(body.contents[0].parts[0].inlineData.mimeType === 'application/pdf', 'Native PDF missing');
         assert(body.generationConfig.responseJsonSchema, 'Structured schema missing');
         return providerStatus === 200
           ? json({ candidates: [{ finishReason, content: { parts: [{ text: JSON.stringify(output) }] } }] })
-          : new Response(null, { status: providerStatus, headers: { 'Retry-After': '90' } });
+          : new Response(
+              JSON.stringify({
+                error: {
+                  status: providerStatus === 429 ? 'RESOURCE_EXHAUSTED' : 'UNAVAILABLE',
+                  message: 'PRIVATE_RAW_PROVIDER_RESPONSE test-only-provider-placeholder test-jwt',
+                },
+              }),
+              { status: providerStatus, headers: { 'Retry-After': '90' } },
+            );
       }
       throw new Error('Unexpected network route');
     };
-    const call = (body: unknown, token = 'test-jwt', origin = 'http://localhost:5173') =>
+    const call = (body: unknown, token = 'test-jwt', origin = 'https://poetic-daffodil-d1058f.netlify.app') =>
       handler(
         new Request('http://local/ai-import', {
           method: 'POST',
@@ -123,6 +138,41 @@ Deno.test(
         }),
       );
     try {
+      for (const origin of [
+        'https://poetic-daffodil-d1058f.netlify.app',
+        'https://deploy-preview-3--poetic-daffodil-d1058f.netlify.app',
+      ]) {
+        const preflight = await handler(
+          new Request('http://local/ai-import', { method: 'OPTIONS', headers: { origin } }),
+        );
+        assert(preflight.status === 204 && (await preflight.text()) === '', 'Permitted preflight failed');
+        assert(preflight.headers.get('Access-Control-Allow-Origin') === origin, 'Exact origin not echoed');
+        assert(preflight.headers.get('Vary') === 'Origin', 'Vary missing');
+        assert(
+          (await call({ action: 'status', jobId }, 'test-jwt', origin)).status === 200,
+          'Allowed origin denied',
+        );
+      }
+      for (const origin of [
+        '',
+        'null',
+        'https://evil.invalid',
+        'http://localhost:5173',
+        'https://deploy-preview-4--poetic-daffodil-d1058f.netlify.app',
+        'https://poetic-daffodil-d1058f.netlify.app.evil.invalid',
+      ]) {
+        const preflight = await handler(
+          new Request('http://local/ai-import', { method: 'OPTIONS', headers: origin ? { origin } : {} }),
+        );
+        assert(
+          preflight.status === 403 && !preflight.headers.has('Access-Control-Allow-Origin'),
+          'Forbidden preflight allowed',
+        );
+        assert(
+          (await call({ action: 'status', jobId }, 'test-jwt', origin)).status === 403,
+          'Forbidden origin allowed',
+        );
+      }
       assert((await call({ action: 'status', jobId }, '')).status === 401, 'Missing JWT allowed');
       invalidToken = true;
       assert((await call({ action: 'status', jobId })).status === 401, 'Invalid JWT allowed');
@@ -177,8 +227,25 @@ Deno.test(
       before = claims;
       assert((await call({ action: 'process', jobId })).status === 200, 'Completed retry failed');
       assert(claims === before, 'Completed batch processed twice');
+      const logs = diagnosticLogs.join('\n');
+      for (const forbidden of [
+        'PRIVATE_RAW_PROVIDER_RESPONSE',
+        'test-only-provider-placeholder',
+        'test-jwt',
+        'Which?',
+      ])
+        assert(!logs.includes(forbidden), 'Sensitive diagnostic log');
+      for (const expected of [
+        'gemini-3.6-flash',
+        'RESOURCE_EXHAUSTED',
+        'quota_or_capacity',
+        'httpStatus',
+        'timeout_or_network',
+      ])
+        assert(logs.includes(expected), 'Diagnostic missing');
     } finally {
       globalThis.fetch = realFetch;
+      console.info = originalInfo;
     }
   },
 );

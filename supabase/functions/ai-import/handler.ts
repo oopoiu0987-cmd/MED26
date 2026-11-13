@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { PDFDocument } from 'npm:pdf-lib@1.17.1';
 import {
   LIMITS,
+  geminiDiagnostic,
   ImportError,
   record,
   uuid,
@@ -29,13 +30,12 @@ const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
       }),
   },
 });
-const allowedOrigins = (Deno.env.get('AI_IMPORT_ALLOWED_ORIGINS') ?? '')
-  .split(',')
-  .map((s) => s.trim())
-  .filter(Boolean);
-// Only reviewed free-tier Flash models; never automatically fall back to a paid model.
-const model = Deno.env.get('AI_IMPORT_MODEL') ?? 'gemini-3.8-flash';
-const freeModels = ['gemini-3.8-flash', 'gemini-3.6-flash'];
+const allowedOrigins = [
+  'https://poetic-daffodil-d1058f.netlify.app',
+  'https://deploy-preview-3--poetic-daffodil-d1058f.netlify.app',
+] as const;
+// Preserve the manually verified model; no fallback or environment override.
+const model = 'gemini-3.6-flash';
 
 function dbError(error: { message: string } | null) {
   if (!error) return;
@@ -163,7 +163,7 @@ async function process(user: string, id: string) {
   const job = await getJob(user, id);
   if (job.status !== 'pending') return await status(user, id);
   const key = Deno.env.get('GEMINI_API_KEY');
-  if (!key || !freeModels.includes(model)) throw new ImportError('server_configuration', 503);
+  if (!key) throw new ImportError('server_configuration', 503);
   const claim = await rpc('ai_import_claim', { p_user: user, p_job: id });
   try {
     const { pdf, sha } = await loadPdf(user, job.bank_id, job.bucket, job.path);
@@ -204,10 +204,22 @@ async function process(user: string, id: string) {
           },
         }),
       },
-    );
+    ).catch(() => {
+      console.info(JSON.stringify(geminiDiagnostic(null, model, null)));
+      throw new ImportError('processing_timeout', 504, 60);
+    });
+    let providerError: unknown = null;
+    if (!response.ok) {
+      try {
+        providerError = await boundedJson(response, 65536);
+      } catch {
+        /* Never log raw response/errors. */
+      }
+    }
+    console.info(JSON.stringify(geminiDiagnostic(response.status, model, providerError)));
     if (response.status === 429 || response.status >= 500) {
       const seconds = Number(response.headers.get('retry-after'));
-      await response.body?.cancel();
+      await response.body?.cancel().catch(() => {});
       throw new ImportError(
         'provider_busy',
         429,
@@ -215,7 +227,7 @@ async function process(user: string, id: string) {
       );
     }
     if (!response.ok) {
-      await response.body?.cancel();
+      await response.body?.cancel().catch(() => {});
       throw new ImportError('provider_rejected', 502);
     }
     const raw = await boundedJson(response, 1024 * 1024);
@@ -270,9 +282,11 @@ export async function handler(req: Request): Promise<Response> {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Expose-Headers': 'Retry-After',
   };
-  if (origin && allowedOrigins.includes(origin)) headers['Access-Control-Allow-Origin'] = origin;
+  if (origin && allowedOrigins.some((allowed) => allowed === origin))
+    headers['Access-Control-Allow-Origin'] = origin;
   const reply = (body: unknown, code = 200) => new Response(JSON.stringify(body), { status: code, headers });
-  if (origin && !allowedOrigins.includes(origin)) return reply({ error: 'origin_forbidden' }, 403);
+  if (!origin || !allowedOrigins.some((allowed) => allowed === origin))
+    return reply({ error: 'origin_forbidden' }, 403);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (req.method !== 'POST') return reply({ error: 'method_not_allowed' }, 405);
   try {

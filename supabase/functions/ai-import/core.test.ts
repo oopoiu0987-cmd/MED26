@@ -8,6 +8,7 @@ import {
   plan,
   batchCount,
   explanation,
+  geminiDiagnostic,
   prompt,
   LIMITS,
 } from './core.ts';
@@ -173,4 +174,23 @@ test('Arabic serialization retains all rationales, bilingual point, evidence and
       'extract',
     ),
   );
+});
+
+test('Gemini diagnostics never include raw messages, credentials, tokens or document text', () => {
+  const privateText = 'private PDF text and secret credential';
+  const payload = {
+    error: { status: 'RESOURCE_EXHAUSTED', message: privateText, details: [{ reason: privateText }] },
+  };
+  assert.deepEqual(geminiDiagnostic(429, 'gemini-3.6-flash', payload), {
+    event: 'gemini_request',
+    httpStatus: 429,
+    model: 'gemini-3.6-flash',
+    providerStatus: 'RESOURCE_EXHAUSTED',
+    reason: 'quota_or_capacity',
+  });
+  for (const value of [payload, { error: { status: privateText } }, '<html>' + privateText, null]) {
+    assert.ok(!JSON.stringify(geminiDiagnostic(500, privateText, value)).includes(privateText));
+  }
+  assert.equal(geminiDiagnostic(200, 'gemini-3.6-flash', null).providerStatus, 'OK');
+  assert.equal(geminiDiagnostic(null, 'gemini-3.6-flash', null).reason, 'timeout_or_network');
 });
