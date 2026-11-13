@@ -27,3 +27,9 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Local verification scratch files
+work/
+
+# Python browser-test caches
+__pycache__/

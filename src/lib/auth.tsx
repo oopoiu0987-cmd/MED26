@@ -1,8 +1,16 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
-import { isSupabaseConfigured, supabase } from './supabase';
+import { authCallbackUrl, safeReturnPath } from "./deployment";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import type { Session, User } from "@supabase/supabase-js";
+import { isSupabaseConfigured, supabase, backend } from "./supabase";
 
-export type Role = 'owner' | 'admin' | 'student';
+export type Role = "owner" | "admin" | "student";
 
 interface AuthContextValue {
   configured: boolean;
@@ -17,7 +25,7 @@ interface AuthContextValue {
   roleError: boolean;
   isGuest: boolean;
   isStaff: boolean;
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: (next?: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -37,12 +45,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!supabase) return;
     let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      setSessionLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        setSession(data.session);
+        setSessionLoading(false);
+      })
+      .catch(() => {
+        if (active) {
+          setSession(null);
+          setSessionLoading(false);
+        }
+      });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) =>
+      setSession(next),
+    );
     return () => {
       active = false;
       sub.subscription.unsubscribe();
@@ -57,9 +75,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase || !userId) return;
     let active = true;
     supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', userId)
+      .from("profiles")
+      .select("role")
+      .eq("id", userId)
       .maybeSingle()
       .then(({ data, error }) => {
         if (!active) return;
@@ -75,8 +93,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const roleKnown = !userId || roleResult?.userId === userId;
-  const currentRole = userId && roleResult?.userId === userId ? roleResult.role : null;
-  const roleError = Boolean(userId && roleResult?.userId === userId && roleResult.failed);
+  const currentRole =
+    userId && roleResult?.userId === userId ? roleResult.role : null;
+  const roleError = Boolean(
+    userId && roleResult?.userId === userId && roleResult.failed,
+  );
 
   const value = useMemo<AuthContextValue>(() => {
     const user = session?.user ?? null;
@@ -89,12 +110,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role: currentRole,
       roleError,
       isGuest: !user,
-      isStaff: currentRole === 'owner' || currentRole === 'admin',
-      signInWithGoogle: async () => {
-        if (!supabase) throw new Error('Supabase is not configured.');
+      isStaff: currentRole === "owner" || currentRole === "admin",
+      signInWithGoogle: async (next = "/subjects") => {
+        if (!supabase) throw new Error("Supabase is not configured.");
+        if (backend.preview) {
+          try {
+            sessionStorage.setItem("med26-auth-return", safeReturnPath(next));
+          } catch {
+            /* Callback safely falls back to Subjects. */
+          }
+        }
         const { error } = await supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: { redirectTo: `${window.location.origin}/subjects` },
+          provider: "google",
+          options: {
+            redirectTo: backend.preview
+              ? authCallbackUrl(window.location.origin)
+              : `${window.location.origin}/subjects`,
+          },
         });
         if (error) throw error;
       },
@@ -111,6 +143,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 }

@@ -1,25 +1,33 @@
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
-import EmptyState from '../EmptyState';
-import { useAuth } from '../../lib/auth';
-import { LoadingBlock } from './ui';
+import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
+import EmptyState from "../EmptyState";
+import { useAuth } from "../../lib/auth";
+import { LoadingBlock } from "./ui";
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
   `shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition ${
-    isActive ? 'border-accent/50 bg-accent/10 text-accent' : 'border-border bg-surface text-muted hover:text-fg'
+    isActive
+      ? "border-accent/50 bg-accent/10 text-accent"
+      : "border-border bg-surface text-muted hover:text-fg"
   }`;
 
 function AdminShell() {
   const { role } = useAuth();
   return (
     <div className="space-y-8">
-      <nav aria-label="أقسام لوحة الإدارة" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <nav
+        aria-label="أقسام لوحة الإدارة"
+        className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+      >
         <NavLink to="/admin" end className={tabClass}>
           الرئيسية
+        </NavLink>
+        <NavLink to="/admin/platform" className={tabClass}>
+          مركز المنصة
         </NavLink>
         <NavLink to="/admin/subjects" className={tabClass}>
           المحتوى
         </NavLink>
-        {role === 'owner' && (
+        {role === "owner" && (
           <NavLink to="/admin/team" className={tabClass}>
             الإداريون
           </NavLink>
@@ -36,7 +44,12 @@ export function StaffGate() {
   const location = useLocation();
 
   if (!configured) {
-    return <EmptyState title="الإدارة غير متاحة" description="لم يتم إعداد خدمة البيانات بعد." />;
+    return (
+      <EmptyState
+        title="الإدارة غير متاحة"
+        description="لم يتم إعداد خدمة البيانات بعد."
+      />
+    );
   }
   if (!ready) return <LoadingBlock label="جارٍ التحقق من الصلاحيات…" />;
   if (roleError) {
@@ -47,9 +60,21 @@ export function StaffGate() {
       />
     );
   }
-  if (!user) return <Navigate to="/entry" replace state={{ from: location.pathname }} />;
+  if (!user)
+    return (
+      <Navigate
+        to={`/entry?next=${encodeURIComponent(location.pathname + location.search)}`}
+        replace
+        state={{ from: location.pathname + location.search }}
+      />
+    );
   if (!isStaff) {
-    return <EmptyState title="غير مصرح" description="هذه الصفحة متاحة للمالك والمشرفين فقط." />;
+    return (
+      <EmptyState
+        title="غير مصرح"
+        description="هذه الصفحة متاحة للمالك والمشرفين فقط."
+      />
+    );
   }
   return <AdminShell />;
 }
@@ -58,8 +83,13 @@ export function StaffGate() {
 export function OwnerGate() {
   const { ready, role } = useAuth();
   if (!ready) return <LoadingBlock label="جارٍ التحقق من الصلاحيات…" />;
-  if (role !== 'owner') {
-    return <EmptyState title="غير مصرح" description="إدارة الإداريين متاحة للمالك فقط." />;
+  if (role !== "owner") {
+    return (
+      <EmptyState
+        title="غير مصرح"
+        description="إدارة الإداريين متاحة للمالك فقط."
+      />
+    );
   }
   return <Outlet />;
 }

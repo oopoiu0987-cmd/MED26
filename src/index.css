@@ -101,3 +101,15 @@
   .glass-panel { @apply border border-border/80 bg-surface/90 shadow-glass; }
   .quiz-sticky { @apply sticky top-16 z-10 rounded-2xl border border-border bg-bg/95 p-4 backdrop-blur-xl; }
 }
+
+/* The AI review dialog inherits MED26's Midnight Purple light/dark tokens. */
+.ai-import-glass [role="dialog"] {
+  background: linear-gradient(145deg, rgb(var(--surface) / .97), rgb(var(--bg) / .96));
+  backdrop-filter: blur(24px);
+  box-shadow: 0 32px 100px rgb(48 16 80 / .35), inset 0 1px 0 rgb(210 180 255 / .12);
+}
+
+/* Keep medical media and long scientific text usable at every viewport. */
+.image-dialog > [role="dialog"] { width: 98vw; max-width: 96vw; max-height: 98dvh; }
+.medical-copy { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

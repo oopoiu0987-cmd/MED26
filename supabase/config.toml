@@ -1,0 +1,3 @@
+[functions.ai-import]
+# JWT is independently verified with auth.getUser inside every request.
+verify_jwt = false
