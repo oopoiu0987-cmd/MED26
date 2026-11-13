@@ -59,6 +59,11 @@ async def test_attachments(p):
   await page.get_by_role('button',name='إعادة المحاولة',exact=True).click()
   await expect(page.get_by_alt_text(fixtures.media['alt'],exact=True)).to_be_visible()
   assert await page.get_by_alt_text(fixtures.media['alt'],exact=True).evaluate('(img)=>img.complete && img.naturalWidth>0')
+  async def forbidden(route):await route.fulfill(status=403,content_type='application/json',body='{"code":"42501","message":"PRIVATE POLICY DETAIL"}')
+  await page.route(STAGE+'/rest/v1/question_media?**',forbidden)
+  await page.reload();await expect(page.get_by_text('ليست لديك صلاحية لتنفيذ هذا الإجراء.',exact=False)).to_be_visible()
+  assert 'PRIVATE POLICY DETAIL' not in await page.locator('body').inner_text()
+  assert '0009' not in await page.locator('body').inner_text()
   assert not errors,errors
   print('PASS built preview: missing 0009 diagnosed safely, retry restores authorized staged attachment without public fallback',flush=True)
  finally:await c.close()

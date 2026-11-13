@@ -1,4 +1,4 @@
-import { UserError } from "./errors.ts";
+import { UserError, describeError } from "./errors.ts";
 export function throwPlatformError(error: unknown): never {
   const code =
     error && typeof error === "object"
@@ -12,5 +12,6 @@ export function throwPlatformError(error: unknown): never {
     throw new UserError(
       "لم يكتمل إعداد ميزات المنصة في قاعدة البيانات المحددة. يجب التحقق من الترحيل 0009 وتحديث مخطط PostgREST في المشروع التجريبي؛ لا تغيّر صلاحيات الوصول أو تستخدم قاعدة الإنتاج.",
     );
-  throw error;
+  // Preserve a safe explanation through useAsync, which otherwise wraps plain PostgREST objects.
+  throw new UserError(describeError(error));
 }
