@@ -458,7 +458,9 @@ export async function listProfiles(): Promise<AdminProfile[]> {
   }));
 }
 
-export async function setUserRole(userId: string, role: 'admin' | 'student'): Promise<void> {
+export async function setUserRole(userId: string, role: 'admin' | 'student'): Promise<true> {
   const { error } = await client().rpc('set_user_role', { target_user: userId, new_role: role });
   if (error) throw error;
+  // The RPC returns void, so expose an explicit success value to useAction callers.
+  return true;
 }

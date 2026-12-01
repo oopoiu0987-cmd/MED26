@@ -23,7 +23,7 @@ export default function TeamAdmin() {
     if (!pending) return;
     const { profile, role } = pending;
     const result = await act.run(() => setUserRole(profile.id, role));
-    if (result !== undefined) {
+    if (result === true) {
       setNotice(`تم تحديث دور ${profile.fullName || profile.email || 'المستخدم'}.`);
       setPending(null);
       list.reload();
