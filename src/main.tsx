@@ -15,7 +15,7 @@ createRoot(document.getElementById('root')!).render(
             <App />
           </BrowserRouter>
         ) : (
-          <HashRouter>
+          <HashRouter basename={import.meta.env.BASE_URL}>
             <App />
           </HashRouter>
         )}
