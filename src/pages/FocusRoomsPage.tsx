@@ -8,6 +8,7 @@ import { useAuth } from '../lib/auth';
 import { useAction } from '../lib/useAction';
 import { useAsync } from '../lib/useAsync';
 import { createFocusRoom, giveUpFocusSession, joinFocusRoom, listFocusMembers, listFocusRooms, listFocusSessions, listSessionMembers, startFocusSession, completeFocusSession, subscribeToFocusRoom, type FocusMember, type FocusRoom, type FocusSession, type FocusSessionMember } from '../lib/focusRooms';
+import { getEarnedFocusAchievements, getFocusAchievements, getFocusAnalytics, type FocusAnalytics } from '../lib/focusStats';
 
 const trees = { sprout: '🌱', pine: '🌲', oak: '🌳', cherry: '🌸' } as const;
 const treeNames = { sprout: 'شتلة', pine: 'صنوبر', oak: 'بلوط', cherry: 'كرز' } as const;
@@ -17,6 +18,9 @@ export default function FocusRoomsPage() {
   const { user, ready } = useAuth();
   const act = useAction();
   const roomsState = useAsync(() => user ? listFocusRooms() : Promise.resolve([]), `${ready}|${user?.id}`);
+  const [period, setPeriod] = useState<'week' | 'month'>('week');
+  const statsState = useAsync(() => user ? getFocusAnalytics(period) : Promise.resolve(null), `${ready}|${user?.id}|${period}`);
+  const achievementsState = useAsync(() => user ? Promise.all([getFocusAchievements(), getEarnedFocusAchievements()]) : Promise.resolve([[], []] as [never[], never[]]), `${ready}|${user?.id}|achievements`);
   const [rooms, setRooms] = useState<FocusRoom[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [members, setMembers] = useState<FocusMember[]>([]);
@@ -34,8 +38,15 @@ export default function FocusRoomsPage() {
   const myMember = sessionMembers.find((member) => member.user_id === user?.id);
   const completedCount = sessions.filter((session) => session.status === 'completed').length;
   const witheredCount = sessions.filter((session) => session.status === 'withered').length;
+  const stats = statsState.data as FocusAnalytics | null | undefined;
+  const achievements = achievementsState.data?.[0] ?? [];
+  const earned = new Set((achievementsState.data?.[1] ?? []).map((item) => item.achievement_code));
 
-  useEffect(() => { setRooms(roomsState.data ?? []); if (!activeId && roomsState.data?.[0]) setActiveId(roomsState.data[0].id); }, [roomsState.data, activeId]);
+  useEffect(() => {
+    const nextRooms = roomsState.data ?? [];
+    setRooms(nextRooms);
+    setActiveId((current) => current && nextRooms.some((room) => room.id === current) ? current : nextRooms[0]?.id ?? null);
+  }, [roomsState.data]);
   useEffect(() => {
     if (!activeId) return;
     let alive = true;
@@ -51,13 +62,13 @@ export default function FocusRoomsPage() {
     return () => { alive = false; unsubscribe(); };
   }, [activeId]);
   useEffect(() => { if (!running) return; const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, [running?.id]);
-  useEffect(() => { if (running && remaining <= 0 && myMember?.status === 'focusing') void completeFocusSession(running.id).then(() => { setNow(Date.now()); }).catch(() => undefined); }, [remaining, running?.id, myMember?.status]);
+  useEffect(() => { if (running && remaining <= 0 && myMember?.status === 'focusing') void completeFocusSession(running.id).then(() => { setNow(Date.now()); statsState.reload(); achievementsState.reload(); }).catch(() => undefined); }, [remaining, running?.id, myMember?.status]);
 
   const refresh = async (selectedId?: string) => { const next = await listFocusRooms(); setRooms(next); setActiveId(selectedId ?? activeId ?? next[0]?.id ?? null); };
   const create = async () => { if (!name.trim()) return; const id = await act.run(() => createFocusRoom(name.trim())); if (id) { setName(''); await refresh(id); } };
   const join = async () => { if (!code.trim()) return; const id = await act.run(() => joinFocusRoom(code.trim())); if (id) { setCode(''); await refresh(id); } };
   const start = async () => { if (!active) return; const id = await act.run(() => startFocusSession(active.id, duration, tree)); if (id) { setNow(Date.now()); const next = await listFocusSessions(active.id); setSessions(next); setSessionMembers(await listSessionMembers(id)); } };
-  const giveUp = async () => { if (!running) return; const ok = await act.run(async () => { await giveUpFocusSession(running.id); return true; }); if (ok) { setSessions(await listFocusSessions(running.room_id)); setSessionMembers(await listSessionMembers(running.id)); } };
+  const giveUp = async () => { if (!running) return; const ok = await act.run(async () => { await giveUpFocusSession(running.id); return true; }); if (ok) { setSessions(await listFocusSessions(running.room_id)); setSessionMembers(await listSessionMembers(running.id)); statsState.reload(); achievementsState.reload(); } };
 
   if (!ready) return <LoadingBlock />;
   if (!user) return <><PageHeader title="غرف المذاكرة" description="ازرع جلسة تركيز مشتركة مع زملائك في MED26." /><EmptyState title="سجّل الدخول للزراعة مع الآخرين" description="الغرف تحتاج حسابًا حتى تصل الدعوات والجلسات إلى أصحابها بشكل آمن." action={<Link className="inline-flex min-h-11 items-center rounded-full border border-border px-5 py-2 text-sm font-semibold hover:border-accent hover:text-accent" to="/entry">تسجيل الدخول</Link>} /></>;
@@ -66,6 +77,13 @@ export default function FocusRoomsPage() {
     <Breadcrumbs items={[{ label: 'مساحتي', to: '/dashboard' }, { label: 'غرف المذاكرة' }]} />
     <PageHeader title="غرف المذاكرة" description="ازرعوا معًا، ركّزوا معًا، وشاهدوا شجرتكم تكبر دون ضغط." />
     {act.error && <Notice tone="error">{act.error}</Notice>}
+    {statsState.error && <Notice tone="error">تعذّر تحميل إحصاءات التركيز.</Notice>}
+    <section className="mb-6 glass-panel rounded-3xl p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs text-muted">غابة إنجازاتك</p><h2 className="mt-1 text-xl font-semibold">مستوى {stats?.level ?? 1} · {stats?.tree_branch === 'ancient' ? 'الشجرة العتيقة' : stats?.tree_branch === 'forest' ? 'الغابة' : stats?.tree_branch === 'grove' ? 'البستان' : stats?.tree_branch === 'sapling' ? 'الشجرة الصغيرة' : 'البذرة'}</h2></div><div className="flex rounded-full bg-bg p-1"><button type="button" className={`rounded-full px-4 py-2 text-sm ${period === 'week' ? 'bg-accent text-accent-fg' : ''}`} onClick={() => setPeriod('week')}>هذا الأسبوع</button><button type="button" className={`rounded-full px-4 py-2 text-sm ${period === 'month' ? 'bg-accent text-accent-fg' : ''}`} onClick={() => setPeriod('month')}>هذا الشهر</button></div></div>
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">{[['وقت التركيز', `${Math.floor((stats?.total_focus_seconds ?? 0) / 3600)}س ${Math.floor(((stats?.total_focus_seconds ?? 0) % 3600) / 60)}د`], ['نسبة النجاح', `${stats?.success_rate ?? 0}%`], ['النقاط', stats?.points ?? 0], ['جلسات ناجحة', stats?.successful_sessions ?? 0]].map(([label, value]) => <div key={label} className="rounded-2xl bg-bg p-4"><p className="text-xs text-muted">{label}</p><p className="mt-2 text-2xl font-semibold text-accent" dir="ltr">{value}</p></div>)}</div>
+      <div className="mt-5"><div className="mb-2 flex justify-between text-xs text-muted"><span>تطور الشجرة إلى المستوى التالي</span><span>{stats?.points ?? 0} نقطة</span></div><div className="h-2 overflow-hidden rounded-full bg-bg"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, ((stats?.points ?? 0) % 1000) / 10)}%` }} /></div></div>
+      <div className="mt-6 flex flex-wrap gap-2">{achievements.map((achievement) => <span key={achievement.code} title={achievement.description} className={`rounded-full border px-3 py-2 text-xs ${earned.has(achievement.code) ? 'border-accent/30 bg-accent/10 text-accent' : 'border-border text-muted opacity-60'}`}>{achievement.icon} {achievement.title}</span>)}</div>
+    </section>
     <div className="mb-6 flex flex-wrap gap-3"><Link to="/dashboard" className="rounded-full border border-border px-4 py-2 text-sm hover:border-accent">مساحتي</Link><span className="rounded-full bg-accent/10 px-4 py-2 text-sm text-accent">جلسات مكتملة: {completedCount}</span><span className="rounded-full bg-bg px-4 py-2 text-sm text-muted">أشجار ذابلة: {witheredCount}</span></div>
     <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
       <aside className="glass-panel rounded-3xl p-4">

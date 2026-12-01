@@ -118,6 +118,7 @@ export default function ChatAdmin() {
     setFile(undefined);
     const ok = await act.run(async () => {
       await sendChatMessage(activeId, user.id, currentBody, currentFile);
+      setMessages(await listChatMessages(activeId));
       return true;
     });
     if (ok === undefined) {
