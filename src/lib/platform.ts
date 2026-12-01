@@ -58,20 +58,28 @@ export interface BankTask {
   questionCount: number;
 }
 
+interface BankTaskCatalogRow {
+  id: string;
+  title: string;
+  lesson_id: string;
+  lesson_title: string;
+  subject_id: string;
+  subject_title: string;
+  question_count: number | string | null;
+}
+
 export async function getBankTaskCatalog(): Promise<BankTask[]> {
-  const [subjects, lessons, banks] = await Promise.all([
-    platformClient().from('subjects').select('id,title').eq('is_published', true).order('sort_order').limit(1000),
-    platformClient().from('lessons').select('id,title,subject_id').eq('is_published', true).order('sort_order').limit(1000),
-    platformClient().from('question_banks').select('id,title,lesson_id').eq('is_published', true).order('sort_order').limit(1000),
-  ]);
-  if (subjects.error || lessons.error || banks.error) throwPlatformError(subjects.error ?? lessons.error ?? banks.error);
-  const subjectById = new Map((subjects.data ?? []).map((row) => [row.id, row.title]));
-  const lessonById = new Map((lessons.data ?? []).map((row) => [row.id, row]));
-  return (banks.data ?? []).flatMap((bank) => {
-    const lesson = lessonById.get(bank.lesson_id);
-    if (!lesson || !subjectById.has(lesson.subject_id)) return [];
-    return [{ id: bank.id, title: bank.title, lessonId: lesson.id, lessonTitle: lesson.title, subjectId: lesson.subject_id, subjectTitle: subjectById.get(lesson.subject_id)!, questionCount: 0 }];
-  });
+  const { data, error } = await platformClient().rpc('student_bank_catalog');
+  if (error) throwPlatformError(error);
+  return ((data ?? []) as BankTaskCatalogRow[]).map((row) => ({
+    id: row.id,
+    title: row.title,
+    lessonId: row.lesson_id,
+    lessonTitle: row.lesson_title,
+    subjectId: row.subject_id,
+    subjectTitle: row.subject_title,
+    questionCount: Number(row.question_count ?? 0),
+  }));
 }
 
 export async function getCompletedBankTasks(): Promise<string[]> {
