@@ -53,28 +53,36 @@ export async function listChatChannels(): Promise<ChatChannel[]> {
 export async function listChatMembers(channelId: string): Promise<ChatMember[]> {
   const { data, error } = await client()
     .from('chat_channel_members')
-    .select('channel_id,user_id,role,created_at,profiles(full_name,email,role)')
+    .select('channel_id,user_id,role,created_at')
     .eq('channel_id', channelId)
     .order('created_at');
   if (error) throw error;
-  return (data ?? []).map((row) => ({
-    ...row,
-    profile: Array.isArray(row.profiles) ? row.profiles[0] ?? null : row.profiles,
-  })) as ChatMember[];
+  const rows = (data ?? []) as Omit<ChatMember, 'profile'>[];
+  const ids = [...new Set(rows.map((row) => row.user_id))];
+  if (ids.length === 0) return [];
+  const { data: profiles } = await client()
+    .from('profiles')
+    .select('id,full_name,email,role')
+    .in('id', ids);
+  const byId = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+  return rows.map((row) => ({ ...row, profile: byId.get(row.user_id) ?? null }));
 }
 
 export async function listChatMessages(channelId: string): Promise<ChatMessage[]> {
   const { data, error } = await client()
     .from('chat_messages')
-    .select('id,channel_id,user_id,body,attachment,created_at,profiles(full_name,email)')
+    .select('id,channel_id,user_id,body,attachment,created_at')
     .eq('channel_id', channelId)
     .order('created_at', { ascending: true })
     .limit(500);
   if (error) throw error;
-  const rows = (data ?? []).map((row) => ({
-    ...row,
-    profile: Array.isArray(row.profiles) ? row.profiles[0] ?? null : row.profiles,
-  })) as ChatMessage[];
+  const rows = (data ?? []) as ChatMessage[];
+  const ids = [...new Set(rows.map((row) => row.user_id))];
+  if (ids.length > 0) {
+    const { data: profiles } = await client().from('profiles').select('id,full_name,email').in('id', ids);
+    const byId = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+    rows.forEach((row) => { row.profile = byId.get(row.user_id) ?? null; });
+  }
   return addAttachmentUrls(rows);
 }
 
@@ -137,7 +145,7 @@ export async function sendChatMessage(
 }
 
 export async function deleteChatMessage(messageId: string, attachmentPath?: string | null): Promise<void> {
-  const { error } = await client().from('chat_messages').delete().eq('id', messageId);
+  const { error } = await client().rpc('delete_chat_message', { p_message: messageId });
   if (error) throw error;
   if (attachmentPath) {
     await client().storage.from('chat-files').remove([attachmentPath]);
