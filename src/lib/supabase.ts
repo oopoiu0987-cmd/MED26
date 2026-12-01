@@ -21,7 +21,9 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
-        flowType: backend.preview ? "pkce" : "implicit",
+        // PKCE works for production and previews and avoids provider redirects
+        // landing on a content route before the SPA restores the session.
+        flowType: "pkce",
       },
     })
   : null;

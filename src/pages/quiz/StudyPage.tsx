@@ -43,6 +43,7 @@ export default function StudyPage() {
           emptyText="ستظهر الأسئلة هنا عند إضافتها إلى البنك."
           freshStart={freshStart}
           restartLabel="إعادة التدريب"
+          openExamLink={`/banks/${bankId}/exam`}
         />
       )}
     </>

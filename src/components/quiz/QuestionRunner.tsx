@@ -1,6 +1,7 @@
 import { describeError } from "../../lib/errors";
 import { answerFeedback, checkAnswer } from "../../lib/quiz";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import QuestionGrid from "./QuestionGrid";
 import ProgressBar from "./ProgressBar";
 import QuestionView from "./QuestionView";
@@ -26,6 +27,8 @@ interface Props {
   restartLabel?: string;
   /** Start a new session that ignores earlier answers (opened from a "البدء من جديد" link). */
   freshStart?: boolean;
+  /** Optional link used when study feedback is blocked by an open exam. */
+  openExamLink?: string;
 }
 
 /**
@@ -40,6 +43,7 @@ export default function QuestionRunner({
   startAtFirstUnanswered = true,
   restartLabel = "البدء من جديد",
   freshStart = false,
+  openExamLink,
 }: Props) {
   const [index, setIndex] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<Record<string, Feedback>>({});
@@ -141,7 +145,17 @@ export default function QuestionRunner({
       </div>
       {act.error && (
         <Notice tone="error">
-          {act.error}
+          <div className="flex flex-wrap items-center gap-3">
+            <span>{act.error}</span>
+            {openExamLink && act.error.includes("امتحان مفتوح") && (
+              <Link
+                to={openExamLink}
+                className="rounded-full border border-accent/40 px-4 py-2 text-xs font-semibold text-accent hover:bg-accent/10"
+              >
+                متابعة الامتحان المفتوح
+              </Link>
+            )}
+          </div>
           {prior && (
             <ActionButton
               disabled={act.busy}

@@ -123,9 +123,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
           options: {
-            redirectTo: backend.preview
-              ? authCallbackUrl(window.location.origin)
-              : `${window.location.origin}/subjects`,
+            // Always land on the SPA callback so provider responses are handled
+            // consistently on Netlify deep links in production and previews.
+            redirectTo: authCallbackUrl(window.location.origin),
           },
         });
         if (error) throw error;
