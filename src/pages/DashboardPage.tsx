@@ -50,6 +50,9 @@ export default function DashboardPage() {
         <Link className={link} to="/focus">
           غرف المذاكرة
         </Link>
+        <Link className={link} to="/academy">
+          MED26 Academy
+        </Link>
       </nav>
       {!ready || state.loading ? (
         <LoadingBlock />
