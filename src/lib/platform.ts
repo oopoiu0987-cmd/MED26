@@ -47,6 +47,56 @@ export const getDashboard = () =>
     p_timezone:
       Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Riyadh",
   });
+
+export interface BankTask {
+  id: string;
+  title: string;
+  lessonId: string;
+  lessonTitle: string;
+  subjectId: string;
+  subjectTitle: string;
+  questionCount: number;
+}
+
+export async function getBankTaskCatalog(): Promise<BankTask[]> {
+  const { data, error } = await platformClient()
+    .from('question_banks')
+    .select('id,title,lesson_id,questions(count),lessons!inner(id,title,subject_id,subjects!inner(id,title))')
+    .order('title')
+    .limit(1000);
+  if (error) throwPlatformError(error);
+  return ((data ?? []) as Array<{
+    id: string;
+    title: string;
+    lesson_id: string;
+    questions: { count: number }[];
+    lessons: { id: string; title: string; subject_id: string; subjects: { id: string; title: string }[] }[];
+  }>).map((row) => ({
+    id: row.id,
+    title: row.title,
+    lessonId: row.lesson_id,
+    lessonTitle: row.lessons[0]?.title ?? 'درس',
+    subjectId: row.lessons[0]?.subject_id ?? '',
+    subjectTitle: row.lessons[0]?.subjects[0]?.title ?? 'مادة',
+    questionCount: row.questions?.[0]?.count ?? 0,
+  }));
+}
+
+export async function getCompletedBankTasks(): Promise<string[]> {
+  const { data, error } = await platformClient().from('student_bank_tasks').select('bank_id').limit(1000);
+  if (error) throwPlatformError(error);
+  return (data ?? []).map((row) => row.bank_id as string);
+}
+
+export async function setBankTaskCompleted(bankId: string, completed: boolean): Promise<void> {
+  if (completed) {
+    const { error } = await platformClient().from('student_bank_tasks').upsert({ bank_id: bankId }, { onConflict: 'user_id,bank_id' });
+    if (error) throwPlatformError(error);
+  } else {
+    const { error } = await platformClient().from('student_bank_tasks').delete().eq('bank_id', bankId);
+    if (error) throwPlatformError(error);
+  }
+}
 export interface QueueQuestion extends PublicQuestion {
   wrong: boolean;
   saved: boolean;

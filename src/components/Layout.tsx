@@ -52,9 +52,6 @@ export default function Layout() {
               <NavLink to="/focus" className={navClass}>
                 غرف المذاكرة
               </NavLink>
-              <NavLink to="/academy" className={navClass}>
-                Academy
-              </NavLink>
               <NavLink to="/subjects" className={navClass}>
                 المواد
               </NavLink>
