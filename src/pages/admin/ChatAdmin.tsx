@@ -11,6 +11,7 @@ import { useAsync } from '../../lib/useAsync';
 import {
   addChatMember,
   createChatChannel,
+  deleteChatMessage,
   listChatChannels,
   listChatMembers,
   listChatMessages,
@@ -127,6 +128,15 @@ export default function ChatAdmin() {
     }
   };
 
+  const removeMessage = async (message: ChatMessage) => {
+    if (!activeId) return;
+    const ok = await act.run(async () => {
+      await deleteChatMessage(message.id, message.attachment?.path);
+      return true;
+    });
+    if (ok) setMessages((current) => current.filter((item) => item.id !== message.id));
+  };
+
   const addMember = async () => {
     if (!activeId || !memberToAdd) return;
     const done = await act.run(async () => {
@@ -221,7 +231,7 @@ export default function ChatAdmin() {
                   {!loadingChat && messages.length === 0 && <p className="py-16 text-center text-sm text-muted">لا توجد رسائل بعد. ابدأ المحادثة.</p>}
                   {messages.map((message) => {
                     const mine = message.user_id === user?.id;
-                    return <article key={message.id} className={`flex ${mine ? 'justify-start' : 'justify-end'}`}><div className={`max-w-[85%] rounded-3xl px-4 py-3 ${mine ? 'bg-accent text-accent-fg' : 'bg-bg'}`}><div className="mb-1 flex items-center gap-2 text-[11px] opacity-75"><span>{mine ? 'أنت' : message.profile?.full_name || message.profile?.email || 'إداري'}</span><time dir="ltr">{dateText(message.created_at)}</time></div>{message.body && <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.body}</p>}{message.attachment && <a className="mt-2 block rounded-2xl border border-current/20 p-3 text-xs underline" href={message.attachmentUrl ?? '#'} target="_blank" rel="noreferrer">{message.attachment.name} · {Math.ceil(message.attachment.size / 1024)} KB</a>}</div></article>;
+                    return <article key={message.id} className={`flex ${mine ? 'justify-start' : 'justify-end'}`}><div className={`max-w-[85%] rounded-3xl px-4 py-3 ${mine ? 'bg-accent text-accent-fg' : 'bg-bg'}`}><div className="mb-1 flex items-center gap-2 text-[11px] opacity-75"><span>{mine ? 'أنت' : message.profile?.full_name || message.profile?.email || 'إداري'}</span><time dir="ltr">{dateText(message.created_at)}</time>{(mine || canManageMembers) && <button type="button" className="ms-auto text-current/70 hover:text-red-500" onClick={() => void removeMessage(message)} aria-label="حذف الرسالة" title="حذف الرسالة">حذف</button>}</div>{message.body && <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.body}</p>}{message.attachment && <a className="mt-2 block rounded-2xl border border-current/20 p-3 text-xs underline" href={message.attachmentUrl ?? '#'} target="_blank" rel="noreferrer">{message.attachment.name} · {Math.ceil(message.attachment.size / 1024)} KB</a>}</div></article>;
                   })}
                   <div ref={bottomRef} />
                 </div>

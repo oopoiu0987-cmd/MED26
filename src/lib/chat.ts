@@ -136,6 +136,14 @@ export async function sendChatMessage(
   if (error) throw error;
 }
 
+export async function deleteChatMessage(messageId: string, attachmentPath?: string | null): Promise<void> {
+  const { error } = await client().from('chat_messages').delete().eq('id', messageId);
+  if (error) throw error;
+  if (attachmentPath) {
+    await client().storage.from('chat-files').remove([attachmentPath]);
+  }
+}
+
 export function subscribeToChatMessages(channelId: string, onMessage: (message: ChatMessage) => void) {
   const channel = client()
     .channel(`admin-chat-${channelId}`)
