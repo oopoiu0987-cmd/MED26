@@ -8,6 +8,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-full px-2.5 py-2 text-xs font-medium transition sm:px-4 sm:text-sm ${
     isActive ? "bg-accent/10 text-accent" : "text-muted hover:text-fg"
   }`;
+const brandLogo = `${import.meta.env.BASE_URL}brand/med26-violet.png`;
 
 export default function Layout() {
   const { isStaff, ready, user } = useAuth();
@@ -31,7 +32,7 @@ export default function Layout() {
             aria-label="MED26 — الصفحة الرئيسية"
           >
             <img
-              src="/brand/med26-violet.png"
+              src={brandLogo}
               alt="MED26 — Jazan University"
               width="1850"
               height="850"
