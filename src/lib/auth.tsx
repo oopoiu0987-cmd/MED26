@@ -123,9 +123,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
           options: {
-            // Always land on the SPA callback so provider responses are handled
-            // consistently on Netlify deep links in production and previews.
-            redirectTo: authCallbackUrl(window.location.origin),
+            // Keep the callback inside the active deployment, including the
+            // repository path used by GitHub Pages.
+            redirectTo:
+              import.meta.env.BASE_URL === "/"
+                ? authCallbackUrl(window.location.origin)
+                : new URL(
+                    `${import.meta.env.BASE_URL}#/auth/callback`,
+                    window.location.origin,
+                  ).href,
           },
         });
         if (error) throw error;
