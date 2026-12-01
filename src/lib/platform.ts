@@ -59,26 +59,24 @@ export interface BankTask {
 }
 
 export async function getBankTaskCatalog(): Promise<BankTask[]> {
-  const { data, error } = await platformClient()
-    .from('question_banks')
-    .select('id,title,lesson_id,questions(count),lessons!inner(id,title,subject_id,subjects!inner(id,title))')
-    .order('title')
-    .limit(1000);
+  const { data, error } = await platformClient().rpc('student_bank_catalog');
   if (error) throwPlatformError(error);
   return ((data ?? []) as Array<{
     id: string;
     title: string;
     lesson_id: string;
-    questions: { count: number }[];
-    lessons: { id: string; title: string; subject_id: string; subjects: { id: string; title: string }[] }[];
+    lesson_title: string;
+    subject_id: string;
+    subject_title: string;
+    question_count: number;
   }>).map((row) => ({
     id: row.id,
     title: row.title,
     lessonId: row.lesson_id,
-    lessonTitle: row.lessons[0]?.title ?? 'درس',
-    subjectId: row.lessons[0]?.subject_id ?? '',
-    subjectTitle: row.lessons[0]?.subjects[0]?.title ?? 'مادة',
-    questionCount: row.questions?.[0]?.count ?? 0,
+    lessonTitle: row.lesson_title,
+    subjectId: row.subject_id,
+    subjectTitle: row.subject_title,
+    questionCount: Number(row.question_count ?? 0),
   }));
 }
 
