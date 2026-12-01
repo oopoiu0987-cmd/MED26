@@ -464,3 +464,9 @@ export async function setUserRole(userId: string, role: 'admin' | 'student'): Pr
   // The RPC returns void, so expose an explicit success value to useAction callers.
   return true;
 }
+
+export async function removeUserFromSite(userId: string): Promise<true> {
+  const { error } = await client().rpc('remove_user_from_site', { target_user: userId });
+  if (error) throw error;
+  return true;
+}

@@ -3,7 +3,7 @@ import Breadcrumbs from '../../components/Breadcrumbs';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import PageHeader from '../../components/PageHeader';
 import { ActionButton, LoadingBlock, Notice } from '../../components/admin/ui';
-import { listProfiles, setUserRole, type AdminProfile } from '../../lib/admin';
+import { listProfiles, removeUserFromSite, setUserRole, type AdminProfile } from '../../lib/admin';
 import { useAction } from '../../lib/useAction';
 import { useAsync } from '../../lib/useAsync';
 
@@ -17,6 +17,7 @@ export default function TeamAdmin() {
   const list = useAsync(listProfiles, 'admin-team');
   const act = useAction();
   const [pending, setPending] = useState<{ profile: AdminProfile; role: 'admin' | 'student' } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<AdminProfile | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const confirmChange = async () => {
@@ -26,6 +27,17 @@ export default function TeamAdmin() {
     if (result === true) {
       setNotice(`تم تحديث دور ${profile.fullName || profile.email || 'المستخدم'}.`);
       setPending(null);
+      list.reload();
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    const profile = pendingDelete;
+    const result = await act.run(() => removeUserFromSite(profile.id));
+    if (result === true) {
+      setNotice(`تم حذف ${profile.fullName || profile.email || 'المستخدم'} من الموقع.`);
+      setPendingDelete(null);
       list.reload();
     }
   };
@@ -66,22 +78,32 @@ export default function TeamAdmin() {
                     <p className="truncate font-semibold">{p.fullName || p.email || 'مستخدم'}</p>
                     {p.email && <p className="truncate text-sm text-muted" dir="ltr">{p.email}</p>}
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center justify-end gap-3">
                     {isOwner ? (
                       <span className="text-sm font-medium text-gold">{ROLE_LABEL.owner}</span>
                     ) : (
-                      <select
-                        aria-label={`دور ${p.fullName || p.email || 'المستخدم'}`}
-                        value={p.role}
-                        disabled={act.busy}
-                        onChange={(e) =>
-                          setPending({ profile: p, role: e.target.value as 'admin' | 'student' })
-                        }
-                        className="rounded-full border border-border bg-bg px-4 py-2 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
-                      >
-                        <option value="student">{ROLE_LABEL.student}</option>
-                        <option value="admin">{ROLE_LABEL.admin}</option>
-                      </select>
+                      <>
+                        <select
+                          aria-label={`دور ${p.fullName || p.email || 'المستخدم'}`}
+                          value={p.role}
+                          disabled={act.busy}
+                          onChange={(e) =>
+                            setPending({ profile: p, role: e.target.value as 'admin' | 'student' })
+                          }
+                          className="rounded-full border border-border bg-bg px-4 py-2 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+                        >
+                          <option value="student">{ROLE_LABEL.student}</option>
+                          <option value="admin">{ROLE_LABEL.admin}</option>
+                        </select>
+                        <ActionButton
+                          size="sm"
+                          variant="danger"
+                          disabled={act.busy}
+                          onClick={() => setPendingDelete(p)}
+                        >
+                          حذف من الموقع
+                        </ActionButton>
+                      </>
                     )}
                   </div>
                 </li>
@@ -101,6 +123,18 @@ export default function TeamAdmin() {
           busy={act.busy}
           onConfirm={confirmChange}
           onCancel={() => setPending(null)}
+        />
+      )}
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title="حذف المستخدم من الموقع؟"
+          message={`سيتم حذف ${pendingDelete.fullName || pendingDelete.email || 'هذا المستخدم'} من موقع MED26 وسحب وصوله وحذف تقدمه وبياناته داخل الموقع. لن يُحذف حساب Google نفسه، لكن لن يعود له وصول إلى الموقع تلقائيًا.`}
+          confirmLabel="حذف من الموقع"
+          danger
+          busy={act.busy}
+          onConfirm={confirmDelete}
+          onCancel={() => setPendingDelete(null)}
         />
       )}
     </>
