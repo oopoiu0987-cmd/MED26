@@ -53,7 +53,7 @@ export async function listChatChannels(): Promise<ChatChannel[]> {
 export async function listChatMembers(channelId: string): Promise<ChatMember[]> {
   const { data, error } = await client()
     .from('chat_channel_members')
-    .select('channel_id,user_id,role,created_at,profiles!inner(full_name,email,role)')
+    .select('channel_id,user_id,role,created_at,profiles(full_name,email,role)')
     .eq('channel_id', channelId)
     .order('created_at');
   if (error) throw error;
@@ -66,7 +66,7 @@ export async function listChatMembers(channelId: string): Promise<ChatMember[]> 
 export async function listChatMessages(channelId: string): Promise<ChatMessage[]> {
   const { data, error } = await client()
     .from('chat_messages')
-    .select('id,channel_id,user_id,body,attachment,created_at,profiles!inner(full_name,email)')
+    .select('id,channel_id,user_id,body,attachment,created_at,profiles(full_name,email)')
     .eq('channel_id', channelId)
     .order('created_at', { ascending: true })
     .limit(500);

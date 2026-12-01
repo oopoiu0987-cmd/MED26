@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
 import { Link } from 'react-router-dom';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import PageHeader from '../../components/PageHeader';
@@ -46,6 +46,7 @@ export default function ChatAdmin() {
   const [channelDescription, setChannelDescription] = useState('');
   const [memberToAdd, setMemberToAdd] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
+  const touchStartX = useRef<number | null>(null);
 
   const active = channels.find((channel) => channel.id === activeId) ?? null;
   const staff = useMemo(
@@ -79,14 +80,14 @@ export default function ChatAdmin() {
     }
     let alive = true;
     setLoadingChat(true);
-    Promise.all([listChatMessages(activeId), listChatMembers(activeId)])
-      .then(([nextMessages, nextMembers]) => {
-        if (!alive) return;
-        setMessages(nextMessages);
-        setMembers(nextMembers);
-      })
-      .catch((error) => act.setError(error instanceof Error ? error.message : 'تعذّر تحميل القناة.'))
+    setMessages([]);
+    void listChatMessages(activeId)
+      .then((nextMessages) => { if (alive) setMessages(nextMessages); })
+      .catch((error) => { if (alive) act.setError(error instanceof Error ? error.message : 'تعذّر تحميل الرسائل.'); })
       .finally(() => { if (alive) setLoadingChat(false); });
+    void listChatMembers(activeId)
+      .then((nextMembers) => { if (alive) setMembers(nextMembers); })
+      .catch((error) => { if (alive) act.setError(error instanceof Error ? error.message : 'تعذّر تحميل أعضاء القناة.'); });
     const unsubscribe = subscribeToChatMessages(activeId, (message) => {
       if (!alive) return;
       setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message]);
@@ -135,6 +136,17 @@ export default function ChatAdmin() {
       return true;
     });
     if (ok) setMessages((current) => current.filter((item) => item.id !== message.id));
+  };
+
+  const handleMessageTouchStart = (event: TouchEvent<HTMLElement>) => {
+    touchStartX.current = event.changedTouches[0]?.clientX ?? null;
+  };
+
+  const handleMessageTouchEnd = (event: TouchEvent<HTMLElement>, message: ChatMessage) => {
+    const start = touchStartX.current;
+    touchStartX.current = null;
+    const end = event.changedTouches[0]?.clientX;
+    if (start !== null && end !== undefined && Math.abs(end - start) > 80) void removeMessage(message);
   };
 
   const addMember = async () => {
@@ -231,7 +243,8 @@ export default function ChatAdmin() {
                   {!loadingChat && messages.length === 0 && <p className="py-16 text-center text-sm text-muted">لا توجد رسائل بعد. ابدأ المحادثة.</p>}
                   {messages.map((message) => {
                     const mine = message.user_id === user?.id;
-                    return <article key={message.id} className={`flex ${mine ? 'justify-start' : 'justify-end'}`}><div className={`max-w-[85%] rounded-3xl px-4 py-3 ${mine ? 'bg-accent text-accent-fg' : 'bg-bg'}`}><div className="mb-1 flex items-center gap-2 text-[11px] opacity-75"><span>{mine ? 'أنت' : message.profile?.full_name || message.profile?.email || 'إداري'}</span><time dir="ltr">{dateText(message.created_at)}</time>{(mine || canManageMembers) && <button type="button" className="ms-auto text-current/70 hover:text-red-500" onClick={() => void removeMessage(message)} aria-label="حذف الرسالة" title="حذف الرسالة">حذف</button>}</div>{message.body && <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.body}</p>}{message.attachment && <a className="mt-2 block rounded-2xl border border-current/20 p-3 text-xs underline" href={message.attachmentUrl ?? '#'} target="_blank" rel="noreferrer">{message.attachment.name} · {Math.ceil(message.attachment.size / 1024)} KB</a>}</div></article>;
+                    const canDelete = role === 'admin' || role === 'owner';
+                    return <article key={message.id} onTouchStart={handleMessageTouchStart} onTouchEnd={(event) => handleMessageTouchEnd(event, message)} className={`flex ${mine ? 'justify-start' : 'justify-end'}`}><div className={`max-w-[85%] rounded-3xl px-4 py-3 ${mine ? 'bg-accent text-accent-fg' : 'bg-bg'}`}><div className="mb-1 flex items-center gap-2 text-[11px] opacity-75"><span>{mine ? 'أنت' : message.profile?.full_name || message.profile?.email || 'إداري'}</span><time dir="ltr">{dateText(message.created_at)}</time>{canDelete && <button type="button" className="ms-auto text-current/70 hover:text-red-500" onClick={() => void removeMessage(message)} aria-label="حذف الرسالة" title="حذف الرسالة">حذف</button>}</div>{message.body && <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.body}</p>}{message.attachment && <a className="mt-2 block rounded-2xl border border-current/20 p-3 text-xs underline" href={message.attachmentUrl ?? '#'} target="_blank" rel="noreferrer">{message.attachment.name} · {Math.ceil(message.attachment.size / 1024)} KB</a>}</div></article>;
                   })}
                   <div ref={bottomRef} />
                 </div>
