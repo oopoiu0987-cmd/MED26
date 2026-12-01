@@ -54,7 +54,7 @@ export default function ChatAdmin() {
     [profiles.data],
   );
   const memberIds = new Set(members.map((member) => member.user_id));
-  const canManageMembers = role === 'owner' || members.some((member) => member.user_id === user?.id && member.role === 'owner');
+  const canManageMembers = role === 'owner' || role === 'admin';
 
   const loadChannels = async () => {
     setChannelsLoading(true);
