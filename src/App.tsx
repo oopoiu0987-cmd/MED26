@@ -10,6 +10,7 @@ import LessonsAdmin from "./pages/admin/LessonsAdmin";
 import SubjectsAdmin from "./pages/admin/SubjectsAdmin";
 import TeamAdmin from './pages/admin/TeamAdmin';
 import ChatAdmin from './pages/admin/ChatAdmin';
+import FocusRoomsPage from './pages/FocusRoomsPage';
 import Layout from "./components/Layout";
 import EntryPage from "./pages/EntryPage";
 import LessonPage from "./pages/LessonPage";
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="auth/callback" element={<AuthCallbackPage/>} />
           <Route path="entry" element={<EntryPage />} />
           <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="focus" element={<FocusRoomsPage />} />
           <Route path="review" element={<ReviewHub />} />
           <Route path="flashcards" element={<FlashcardsPage />} />
           <Route path="simulator" element={<SimulatorPage />} />

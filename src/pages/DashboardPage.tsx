@@ -47,6 +47,9 @@ export default function DashboardPage() {
         <Link className={link} to="/simulator">
           محاكي الامتحان
         </Link>
+        <Link className={link} to="/focus">
+          غرف المذاكرة
+        </Link>
       </nav>
       {!ready || state.loading ? (
         <LoadingBlock />

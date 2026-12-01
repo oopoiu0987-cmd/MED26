@@ -49,6 +49,9 @@ export default function Layout() {
               <NavLink to="/dashboard" className={navClass}>
                 مساحتي
               </NavLink>
+              <NavLink to="/focus" className={navClass}>
+                غرف المذاكرة
+              </NavLink>
               <NavLink to="/subjects" className={navClass}>
                 المواد
               </NavLink>
