@@ -125,9 +125,9 @@ export default function DashboardPage() {
           <ActionButton onClick={state.reload}>إعادة المحاولة</ActionButton>
         </Notice>
       )}
+      <StudyChecklist banks={catalog.data ?? []} loading={catalog.loading} error={catalog.error} completed={completedBanks} onToggle={(id) => { const next = !completedBanks[id]; setCompletedBanks((current) => ({ ...current, [id]: next })); if (user) void setBankTaskCompleted(id, next); }} />
       {d && (
         <div className="space-y-8">
-          <StudyChecklist banks={catalog.data ?? []} loading={catalog.loading} error={catalog.error} completed={completedBanks} onToggle={(id) => { const next = !completedBanks[id]; setCompletedBanks((current) => ({ ...current, [id]: next })); void setBankTaskCompleted(id, next); }} />
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               ["أسئلة أجبت عنها", d.answered],
