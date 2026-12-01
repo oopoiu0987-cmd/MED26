@@ -8,6 +8,12 @@ export default function AdminHome() {
     <>
       <PageHeader title="لوحة الإدارة" description="إدارة المواد والدروس وبنوك الأسئلة، ونشرها للطلاب." />
       <div className="grid gap-4 sm:grid-cols-2">
+        <ContentCard
+          title="شات الإدارة"
+          description="قنوات خاصة للتجميعات والتدريبات، مع رسائل وصور وملفات وإدارة أعضاء القناة."
+          to="/admin/chat"
+          index={0}
+        />
         <ContentCard title="مركز المنصة" description="إحصاءات المحتوى، بلاغات الطلاب، البطاقات، البحث والأرشيف وسجل النشاط." to="/admin/platform" index={0} />
         <ContentCard
           title="المحتوى"

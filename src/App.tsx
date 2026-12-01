@@ -8,7 +8,8 @@ import BankEditor from "./pages/admin/BankEditor";
 import BanksAdmin from "./pages/admin/BanksAdmin";
 import LessonsAdmin from "./pages/admin/LessonsAdmin";
 import SubjectsAdmin from "./pages/admin/SubjectsAdmin";
-import TeamAdmin from "./pages/admin/TeamAdmin";
+import TeamAdmin from './pages/admin/TeamAdmin';
+import ChatAdmin from './pages/admin/ChatAdmin';
 import Layout from "./components/Layout";
 import EntryPage from "./pages/EntryPage";
 import LessonPage from "./pages/LessonPage";
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="banks/:bankId/deep-dive" element={<DeepDivePage />} />
           <Route path="admin" element={<StaffGate />}>
             <Route index element={<AdminHome />} />
+            <Route path="chat" element={<ChatAdmin />} />
             <Route path="platform" element={<PlatformAdmin />} />
             <Route path="subjects" element={<SubjectsAdmin />} />
             <Route path="subjects/:subjectId" element={<LessonsAdmin />} />

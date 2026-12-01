@@ -21,6 +21,9 @@ function AdminShell() {
         <NavLink to="/admin" end className={tabClass}>
           الرئيسية
         </NavLink>
+        <NavLink to="/admin/chat" className={tabClass}>
+          شات الإدارة
+        </NavLink>
         <NavLink to="/admin/platform" className={tabClass}>
           مركز المنصة
         </NavLink>
