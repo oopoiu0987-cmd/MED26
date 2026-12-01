@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from './auth';
 import { describeError } from './errors';
-import { getGuestProgress, recordGuestAnswer, toggleGuestBookmark } from './guestProgress';
+import { clearGuestAnswers, getGuestProgress, recordGuestAnswer, toggleGuestBookmark } from './guestProgress';
+import { supabase } from './supabase';
 import {
   addBookmark,
   checkAnswer,
@@ -24,6 +25,7 @@ export interface LearningState {
   answers: Map<string, AnswerRecord>;
   bookmarks: Set<string>;
   submit: (questionId: string, selected: number) => Promise<AnswerResult>;
+  reset: (questionIds: string[]) => Promise<void>;
   toggleBookmark: (questionId: string) => Promise<void>;
   reload: () => void;
 }
@@ -115,6 +117,25 @@ export function useLearning(bankId: string): LearningState {
     [userId, bookmarks],
   );
 
+  const reset = useCallback(async (questionIds: string[]) => {
+    if (userId) {
+      if (!supabase) throw new Error('الخدمة غير مهيأة.');
+      const { error } = await supabase
+        .from('progress')
+        .delete()
+        .eq('user_id', userId)
+        .in('question_id', questionIds);
+      if (error) throw error;
+    } else {
+      clearGuestAnswers(questionIds);
+    }
+    setState((s) => {
+      const ids = new Set(questionIds);
+      const answers = new Map([...s.answers].filter(([id]) => !ids.has(id)));
+      return { ...s, answers };
+    });
+  }, [userId]);
+
   return {
     loading: !ready || !current || state.loading,
     error: current ? state.error : null,
@@ -122,6 +143,7 @@ export function useLearning(bankId: string): LearningState {
     answers,
     bookmarks,
     submit,
+    reset,
     toggleBookmark: toggle,
     reload: () => setTick((t) => t + 1),
   };

@@ -1,6 +1,6 @@
 import { describeError } from "../../lib/errors";
 import { answerFeedback, checkAnswer } from "../../lib/quiz";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import QuestionGrid from "./QuestionGrid";
 import ProgressBar from "./ProgressBar";
@@ -49,8 +49,31 @@ export default function QuestionRunner({
   const [feedback, setFeedback] = useState<Record<string, Feedback>>({});
   // A fresh session ignores earlier answers: they are shown as history, not as locked answers.
   const [fresh, setFresh] = useState(freshStart);
+  const [resetting, setResetting] = useState(false);
+  const resetHandled = useRef(false);
   const lockPrior = startAtFirstUnanswered && !fresh;
   const act = useAction();
+
+  const resetStudy = async () => {
+    setResetting(true);
+    try {
+      await learning.reset(questions.map((q) => q.id));
+      setFeedback({});
+      setFresh(true);
+      setIndex(0);
+      act.setError(null);
+    } catch (error) {
+      act.setError(describeError(error));
+    } finally {
+      setResetting(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!freshStart || resetHandled.current || learning.loading || !questions.length) return;
+    resetHandled.current = true;
+    void resetStudy();
+  }, [freshStart, learning.loading, questions.length]);
 
   // Pick the starting question once the questions and progress are known.
   useEffect(() => {
@@ -94,6 +117,7 @@ export default function QuestionRunner({
   }, [current?.id, prior?.selected]);
 
   if (learning.loading) return null;
+  if (resetting) return <Notice tone="warning">جارٍ حذف تقدم التدريب السابق…</Notice>;
   if (questions.length === 0)
     return <EmptyState title={emptyTitle} description={emptyText} />;
   if (index === null) return null;
@@ -104,12 +128,7 @@ export default function QuestionRunner({
   const fb = current ? feedback[current.id] : undefined;
   const selected = fb?.selected ?? (lockPrior ? prior?.selected : null) ?? null;
 
-  const restart = () => {
-    setFeedback({});
-    setFresh(true);
-    setIndex(0);
-    act.setError(null);
-  };
+  const restart = () => void resetStudy();
 
   const choose = async (i: number) => {
     if (fb || (lockPrior && prior)) return; // one answer per question in a session

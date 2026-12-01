@@ -62,3 +62,12 @@ export function clearGuestProgress(): void {
     // Nothing to clear if storage is unavailable.
   }
 }
+
+/** Remove study answers for one bank without touching bookmarks or other banks. */
+export function clearGuestAnswers(questionIds: string[]): void {
+  if (!questionIds.length) return;
+  const ids = new Set(questionIds);
+  const progress = getGuestProgress();
+  for (const id of ids) delete progress.answers[id];
+  save(progress);
+}
