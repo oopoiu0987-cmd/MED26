@@ -216,6 +216,7 @@ export default function QuestionRunner({
             }
             onChoose={choose}
             disabled={act.busy}
+            allowAiExplain
           />
 
           <nav

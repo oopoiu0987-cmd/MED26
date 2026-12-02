@@ -5,6 +5,7 @@ import MedicalExplanation from "./MedicalExplanation";
 import type { AnswerResult } from "../../lib/quiz";
 import MedicalIcon from "../MedicalIcon";
 import { answerLetter } from "../../lib/typography";
+import { Link } from "react-router-dom";
 
 interface Props {
   questionId?: string;
@@ -19,6 +20,7 @@ interface Props {
   onBookmark?: () => void;
   onChoose: (i: number) => void;
   disabled?: boolean;
+  allowAiExplain?: boolean;
 }
 
 /** Shared question surface: feedback remains hidden throughout an active exam. */
@@ -35,6 +37,7 @@ export default function QuestionView({
   onBookmark,
   onChoose,
   disabled,
+  allowAiExplain = false,
 }: Props) {
   const locked = disabled || (showFeedback && result !== null);
   return (
@@ -50,17 +53,25 @@ export default function QuestionView({
           </span>{" "}
           / {total}
         </span>
-        {onBookmark && (
-          <button
-            type="button"
-            onClick={onBookmark}
-            aria-pressed={Boolean(bookmarked)}
-            className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition ${bookmarked ? "border-accent/50 bg-accent/10 text-accent" : "border-border hover:border-accent/50 hover:text-fg"}`}
-          >
-            <MedicalIcon kind="bookmark" className="h-4 w-4" />
-            {bookmarked ? "محفوظ" : "حفظ السؤال"}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {allowAiExplain && questionId && (
+            <Link to={`/ai/question/${questionId}`} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 text-xs font-semibold text-accent transition hover:bg-accent/15">
+              <span aria-hidden="true">✦</span>
+              شرح بالـ AI
+            </Link>
+          )}
+          {onBookmark && (
+            <button
+              type="button"
+              onClick={onBookmark}
+              aria-pressed={Boolean(bookmarked)}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition ${bookmarked ? "border-accent/50 bg-accent/10 text-accent" : "border-border hover:border-accent/50 hover:text-fg"}`}
+            >
+              <MedicalIcon kind="bookmark" className="h-4 w-4" />
+              {bookmarked ? "محفوظ" : "حفظ السؤال"}
+            </button>
+          )}
+        </div>
       </header>
       <p
         dir="auto"

@@ -23,6 +23,7 @@ import StudyPage from "./pages/quiz/StudyPage";
 import ExamPage from "./pages/quiz/ExamPage";
 import ReviewPage from "./pages/quiz/ReviewPage";
 import DeepDivePage from "./pages/quiz/DeepDivePage";
+import AiQuestionPage from "./pages/quiz/AiQuestionPage";
 
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const ReviewHub = lazy(() => import("./pages/ReviewHub"));
@@ -54,6 +55,7 @@ export default function App() {
           <Route path="banks/:bankId/exam" element={<ExamPage />} />
           <Route path="banks/:bankId/review" element={<ReviewPage />} />
           <Route path="banks/:bankId/deep-dive" element={<DeepDivePage />} />
+          <Route path="ai/question/:questionId" element={<AiQuestionPage />} />
           <Route path="admin" element={<StaffGate />}>
             <Route index element={<AdminHome />} />
             <Route path="chat" element={<ChatAdmin />} />

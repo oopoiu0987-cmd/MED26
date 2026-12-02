@@ -114,6 +114,7 @@ export default function ReviewHub() {
                 result={fb?.result ?? null}
                 showFeedback
                 disabled={act.busy}
+                allowAiExplain
                 onChoose={async (selected) => {
                   if (fb) return;
                   const result = await act.run(() =>
