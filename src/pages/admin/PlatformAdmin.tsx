@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import PageHeader from "../../components/PageHeader";
 import EmptyState from "../../components/EmptyState";
@@ -40,6 +40,8 @@ type Log = {
   action: string;
   entity: string;
   entity_id: string | null;
+  entity_label: string | null;
+  severity: "low" | "medium" | "high" | string;
   details: Record<string, unknown> | null;
   created_at: string;
 };
@@ -75,6 +77,16 @@ const activityEntityLabel = (entity: string) => ({
   question_media: 'ملف سؤال',
   question_details: 'تفاصيل سؤال',
 }[entity] ?? entity);
+
+const severityLabel = (severity: string) =>
+  severity === "high" ? "حساس" : severity === "medium" ? "متوسط" : "اعتيادي";
+
+const severityClass = (severity: string) =>
+  severity === "high"
+    ? "border-red-400/70 bg-red-500/10 text-red-200"
+    : severity === "medium"
+      ? "border-amber-400/70 bg-amber-500/10 text-amber-100"
+      : "border-emerald-400/70 bg-emerald-500/10 text-emerald-100";
 function Reports() {
   const { user } = useAuth();
   const [filter, setFilter] = useState("open");
@@ -619,10 +631,60 @@ export default function PlatformAdmin() {
   const canViewLog = role === "owner";
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState(searchParams.get("tab") === "log" && canViewLog ? "log" : "reports");
+  const [logSearch, setLogSearch] = useState("");
+  const [logAction, setLogAction] = useState("all");
+  const [logSeverity, setLogSeverity] = useState("all");
+  const [logEntity, setLogEntity] = useState("all");
+  const [selectedLog, setSelectedLog] = useState<Log | null>(null);
   const log = useAsync(async () => {
     if (tab !== "log" || !canViewLog) return [];
     return rpc<Log[]>("list_admin_activity", { p_limit: 100 });
   }, `${tab}:${canViewLog}`);
+  const filteredLogs = useMemo(() => {
+    const query = logSearch.trim().toLowerCase();
+    return (log.data ?? []).filter((item) => {
+      const matchesSearch = !query || [
+        item.actor_name,
+        item.actor_email,
+        item.action,
+        item.entity,
+        item.entity_label,
+        item.entity_id,
+      ].some((value) => String(value ?? "").toLowerCase().includes(query));
+      return matchesSearch &&
+        (logAction === "all" || item.action === logAction) &&
+        (logSeverity === "all" || item.severity === logSeverity) &&
+        (logEntity === "all" || item.entity === logEntity);
+    });
+  }, [log.data, logAction, logEntity, logSearch, logSeverity]);
+  const logSummary = useMemo(() => ({
+    total: filteredLogs.length,
+    high: filteredLogs.filter((item) => item.severity === "high").length,
+    changes: filteredLogs.filter((item) => ["update", "publish", "unpublish", "archive", "restore"].includes(item.action)).length,
+    deletes: filteredLogs.filter((item) => item.action === "delete").length,
+  }), [filteredLogs]);
+  const exportLog = () => {
+    const escape = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const rows = [
+      ["الوقت", "الإداري", "العملية", "العنصر", "اسم العنصر", "الخطورة", "المعرّف"],
+      ...filteredLogs.map((item) => [
+        new Date(item.created_at).toLocaleString("ar"),
+        item.actor_name || item.actor_email || "النظام",
+        activityActionLabel(item.action),
+        activityEntityLabel(item.entity),
+        item.entity_label || "",
+        severityLabel(item.severity),
+        item.entity_id || "",
+      ]),
+    ];
+    const blob = new Blob(["\ufeff" + rows.map((row) => row.map(escape).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `med26-admin-activity-${new Date().toISOString().slice(0, 10)}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
   const stats = useAsync(
     () => rpc<Record<string, number>>("staff_overview"),
     tab,
@@ -672,31 +734,86 @@ export default function PlatformAdmin() {
       {tab === "decks" && <DeckManager />}
       {tab === "content" && <ContentSearch />}
       {tab === "log" && canViewLog && (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {log.loading && <LoadingBlock />}
           {log.error && <Notice tone="error">تعذّر تحميل سجل النشاط.</Notice>}
-          {log.data?.map((l) => (
+          {!!filteredLogs.some((item) => item.severity === "high") && (
+            <Notice tone="warning">
+              توجد {filteredLogs.filter((item) => item.severity === "high").length} عملية حساسة ضمن النتائج الحالية. راجعها من زر التفاصيل.
+            </Notice>
+          )}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              ["كل النتائج", logSummary.total],
+              ["عمليات حساسة", logSummary.high],
+              ["تعديلات ونشر", logSummary.changes],
+              ["عمليات حذف", logSummary.deletes],
+            ].map(([label, value]) => (
+              <div key={String(label)} className="glass-panel rounded-2xl p-4">
+                <p className="text-xs text-muted">{label}</p>
+                <p className="mt-1 text-2xl font-semibold text-accent">{value}</p>
+              </div>
+            ))}
+          </div>
+          <div className="glass-panel grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-4">
+            <input className={inputCls} placeholder="ابحث باسم الإداري أو العنصر أو المعرّف" value={logSearch} onChange={(event) => setLogSearch(event.target.value)} />
+            <select className={inputCls} value={logAction} onChange={(event) => setLogAction(event.target.value)}>
+              <option value="all">كل العمليات</option>
+              {[...new Set((log.data ?? []).map((item) => item.action))].map((action) => <option key={action} value={action}>{activityActionLabel(action)}</option>)}
+            </select>
+            <select className={inputCls} value={logEntity} onChange={(event) => setLogEntity(event.target.value)}>
+              <option value="all">كل العناصر</option>
+              {[...new Set((log.data ?? []).map((item) => item.entity))].map((entity) => <option key={entity} value={entity}>{activityEntityLabel(entity)}</option>)}
+            </select>
+            <select className={inputCls} value={logSeverity} onChange={(event) => setLogSeverity(event.target.value)}>
+              <option value="all">كل مستويات الخطورة</option>
+              <option value="high">حساس</option>
+              <option value="medium">متوسط</option>
+              <option value="low">اعتيادي</option>
+            </select>
+            <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+              <ActionButton size="sm" onClick={exportLog} disabled={!filteredLogs.length}>تصدير النتائج CSV</ActionButton>
+              <ActionButton size="sm" variant="secondary" onClick={() => { setLogSearch(""); setLogAction("all"); setLogEntity("all"); setLogSeverity("all"); }}>مسح الفلاتر</ActionButton>
+            </div>
+          </div>
+          {!log.loading && !filteredLogs.length && <EmptyState title="لا توجد نتائج" description="غيّر البحث أو الفلاتر لعرض فعاليات أخرى." />}
+          {filteredLogs.map((l) => (
             <article
               key={l.id}
-              className="glass-panel space-y-2 rounded-2xl border-s-4 border-accent/50 p-4 text-sm"
+              className={`glass-panel space-y-2 rounded-2xl border-s-4 p-4 text-sm ${l.severity === "high" ? "border-red-400/70" : l.severity === "medium" ? "border-amber-400/70" : "border-accent/50"}`}
             >
-              <p className="font-semibold">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="font-semibold">
                 <span>{l.actor_name || l.actor_email || 'النظام'}</span>{' '}
                 <span className="text-accent">{activityActionLabel(l.action)}</span>{' '}
-                <span>{activityEntityLabel(l.entity)}</span>
-              </p>
+                <span>{activityEntityLabel(l.entity)}</span>{l.entity_label ? `: ${l.entity_label}` : ""}
+                </p>
+                <span className={`rounded-full border px-2 py-1 text-xs ${severityClass(l.severity)}`}>{severityLabel(l.severity)}</span>
+              </div>
               <p className="text-xs text-muted">
                 {l.entity_id ? `المعرّف: ${l.entity_id}` : 'عملية عامة'}
               </p>
               <p className="text-xs text-muted">
                 {new Date(l.created_at).toLocaleString("ar")}
               </p>
+              <ActionButton size="sm" variant="secondary" onClick={() => setSelectedLog(l)}>عرض التفاصيل</ActionButton>
             </article>
           ))}
           <p className="text-xs text-muted">
-            أحدث ١٠٠ فعالية. يشمل السجل الإضافات والتعديلات والحذف والنشر والأرشفة
-            وتغييرات الصلاحيات ومراجعة البلاغات ورسائل الشات.
+            أحدث ١٠٠ فعالية. هذا المركز ومعلوماته وتصديره متاح للمالك فقط، ويشمل الإضافات والتعديلات والحذف والنشر والأرشفة وتغييرات الصلاحيات ومراجعة البلاغات ورسائل الشات.
           </p>
+          {selectedLog && (
+            <Modal title="تفاصيل فعالية إدارية" onClose={() => setSelectedLog(null)}>
+              <div className="space-y-3 text-sm">
+                <p><strong>الإداري:</strong> {selectedLog.actor_name || selectedLog.actor_email || "النظام"}</p>
+                <p><strong>العملية:</strong> {activityActionLabel(selectedLog.action)}</p>
+                <p><strong>العنصر:</strong> {activityEntityLabel(selectedLog.entity)}{selectedLog.entity_label ? ` · ${selectedLog.entity_label}` : ""}</p>
+                <p><strong>الوقت:</strong> {new Date(selectedLog.created_at).toLocaleString("ar")}</p>
+                <p dir="ltr" className="break-all text-xs text-muted"><strong>المعرّف:</strong> {selectedLog.entity_id || "—"}</p>
+                {selectedLog.details && <pre dir="ltr" className="max-h-64 overflow-auto rounded-xl bg-black/20 p-3 text-xs">{JSON.stringify(selectedLog.details, null, 2)}</pre>}
+              </div>
+            </Modal>
+          )}
         </div>
       )}
     </>
