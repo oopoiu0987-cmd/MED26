@@ -615,12 +615,14 @@ function ContentSearch() {
   );
 }
 export default function PlatformAdmin() {
+  const { role } = useAuth();
+  const canViewLog = role === "owner";
   const [searchParams] = useSearchParams();
-  const [tab, setTab] = useState(searchParams.get("tab") === "log" ? "log" : "reports");
+  const [tab, setTab] = useState(searchParams.get("tab") === "log" && canViewLog ? "log" : "reports");
   const log = useAsync(async () => {
-    if (tab !== "log") return [];
+    if (tab !== "log" || !canViewLog) return [];
     return rpc<Log[]>("list_admin_activity", { p_limit: 100 });
-  }, tab);
+  }, `${tab}:${canViewLog}`);
   const stats = useAsync(
     () => rpc<Record<string, number>>("staff_overview"),
     tab,
@@ -654,7 +656,7 @@ export default function PlatformAdmin() {
           ["reports", "بلاغات الطلاب"],
           ["decks", "البطاقات التعليمية"],
           ["content", "البحث والاستعادة"],
-          ["log", "سجل النشاط"],
+          ...(canViewLog ? [["log", "سجل النشاط"]] : []),
         ].map(([key, label]) => (
           <ActionButton
             key={key}
@@ -669,7 +671,7 @@ export default function PlatformAdmin() {
       {tab === "reports" && <Reports />}
       {tab === "decks" && <DeckManager />}
       {tab === "content" && <ContentSearch />}
-      {tab === "log" && (
+      {tab === "log" && canViewLog && (
         <div className="space-y-3">
           {log.loading && <LoadingBlock />}
           {log.error && <Notice tone="error">تعذّر تحميل سجل النشاط.</Notice>}
