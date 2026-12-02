@@ -4,30 +4,30 @@
 
 /* Color tokens as RGB triplets so Tailwind can apply opacity modifiers. */
 :root {
-  --bg: 248 247 252;
+  --bg: 252 247 249;
   --surface: 255 255 255;
-  --fg: 32 27 47;
-  --muted: 105 97 121;
-  --border: 225 220 235;
-  --accent: 101 77 186;
+  --fg: 48 25 31;
+  --muted: 112 84 91;
+  --border: 235 216 222;
+  --accent: 128 32 56;
   --accent-fg: 255 255 255;
-  --gold: 101 77 186;
-  --secondary: 101 77 186;
-  --accent-end: 120 100 216;
+  --gold: 150 54 72;
+  --secondary: 128 32 56;
+  --accent-end: 166 48 73;
   color-scheme: light;
 }
 
 :root.dark {
-  --bg: 12 10 20;
-  --surface: 23 19 34;
-  --fg: 244 242 250;
-  --muted: 166 157 185;
-  --border: 53 45 69;
-  --accent: 185 171 239;
+  --bg: 20 10 13;
+  --surface: 32 17 21;
+  --fg: 249 240 243;
+  --muted: 190 157 166;
+  --border: 74 38 48;
+  --accent: 211 105 127;
   --accent-fg: 255 255 255;
-  --gold: 185 171 239;
-  --secondary: 185 171 239;
-  --accent-end: 120 100 216;
+  --gold: 224 137 153;
+  --secondary: 211 105 127;
+  --accent-end: 166 48 73;
   color-scheme: dark;
 }
 
@@ -63,8 +63,8 @@
   button:not(:disabled):active, a:active { transform: translateY(1px); }
   button, a { touch-action: manipulation; }
   button:disabled { transform: none; }
-  .bg-accent { background-color: #7864D8; color: #fff; }
-  :root:not(.dark) .bg-accent { background-color: #654DBA; }
+  .bg-accent { background-color: #a63049; color: #fff; }
+  :root:not(.dark) .bg-accent { background-color: #802038; }
 }
 @layer components {
   .eyebrow { color: rgb(var(--gold)); font-size: .7rem; font-weight: 500; letter-spacing: .08em; }
@@ -77,8 +77,8 @@
 .hero-title { font-size: clamp(2rem, 3.3vw, 3.1rem); line-height: 1.7; letter-spacing: -.025em; }
 .brand-logo { display: block; width: 112px; height: auto; }
 .brand-backdrop { overflow: hidden; z-index: 0; }
-.brand-light { position: absolute; width: 75%; height: 75%; inset-inline-end: -12%; top: -2%; background: radial-gradient(ellipse, #7864d81a, transparent 68%); filter: blur(24px); }
-.brand-watermark { position: absolute; width: 50%; max-width: none; height: auto; inset-inline-end: 0; top: 19%; opacity: .38; filter: drop-shadow(0 1px 0 #ded6ff40) drop-shadow(0 12px 35px #7864d81c); }
+.brand-light { position: absolute; width: 75%; height: 75%; inset-inline-end: -12%; top: -2%; background: radial-gradient(ellipse, #a630491a, transparent 68%); filter: blur(24px); }
+.brand-watermark { position: absolute; width: 50%; max-width: none; height: auto; inset-inline-end: 0; top: 19%; opacity: .38; filter: drop-shadow(0 1px 0 #f1c2ce40) drop-shadow(0 12px 35px #a630491c); }
 :root:not(.dark) .brand-watermark { opacity: .58; }
 .brand-space { min-height: 420px; }
 @media (max-width: 1023px) {
@@ -102,11 +102,11 @@
   .quiz-sticky { @apply sticky top-16 z-10 rounded-2xl border border-border bg-bg/95 p-4 backdrop-blur-xl; }
 }
 
-/* The AI review dialog inherits MED26's Midnight Purple light/dark tokens. */
+/* The AI review dialog inherits MED26's royal burgundy light/dark tokens. */
 .ai-import-glass [role="dialog"] {
   background: linear-gradient(145deg, rgb(var(--surface) / .97), rgb(var(--bg) / .96));
   backdrop-filter: blur(24px);
-  box-shadow: 0 32px 100px rgb(48 16 80 / .35), inset 0 1px 0 rgb(210 180 255 / .12);
+  box-shadow: 0 32px 100px rgb(80 16 30 / .35), inset 0 1px 0 rgb(255 200 214 / .12);
 }
 
 /* Keep medical media and long scientific text usable at every viewport. */

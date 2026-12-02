@@ -638,7 +638,7 @@ export default function PlatformAdmin() {
   const [selectedLog, setSelectedLog] = useState<Log | null>(null);
   const log = useAsync(async () => {
     if (tab !== "log" || !canViewLog) return [];
-    return rpc<Log[]>("list_admin_activity", { p_limit: 100 });
+    return rpc<Log[]>("list_owner_activity", { p_limit: 100 });
   }, `${tab}:${canViewLog}`);
   const filteredLogs = useMemo(() => {
     const query = logSearch.trim().toLowerCase();

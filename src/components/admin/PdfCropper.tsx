@@ -85,7 +85,7 @@ export default function PdfCropper({
       >
         <canvas ref={canvas} className="w-full" />
         <div
-          className="pointer-events-none absolute border-2 border-violet-500 bg-violet-500/15"
+          className="pointer-events-none absolute border-2 border-accent bg-accent/15"
           style={{
             left: `${box.x}%`,
             top: `${box.y}%`,

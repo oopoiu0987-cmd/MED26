@@ -328,7 +328,7 @@ export default function BankEditor() {
                 <ActionButton
                   size="sm"
                   variant="primary"
-                  className="border border-violet-400/40 bg-gradient-to-l from-violet-600 to-purple-700 text-white shadow-lg shadow-violet-500/20"
+                  className="border border-accent/40 bg-gradient-to-l from-accent to-[#a63049] text-white shadow-lg shadow-accent/20"
                   disabled={
                     act.busy || questions.loading || Boolean(questions.error)
                   }
