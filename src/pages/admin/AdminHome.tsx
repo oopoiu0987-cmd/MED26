@@ -16,6 +16,12 @@ export default function AdminHome() {
         />
         <ContentCard title="مركز المنصة" description="إحصاءات المحتوى، بلاغات الطلاب، البطاقات، البحث والأرشيف وسجل النشاط." to="/admin/platform" index={0} />
         <ContentCard
+          title="سجل نشاط الإداريين"
+          description="شاهد من أضاف أو عدّل أو حذف أو نشر أو راجع بلاغًا أو حذف رسالة، مع الوقت والتفاصيل."
+          to="/admin/platform?tab=log"
+          index={1}
+        />
+        <ContentCard
           title="المحتوى"
           description="إنشاء المواد والدروس وبنوك الأسئلة، ورفع ملفات PDF واستيراد JSON."
           to="/admin/subjects"

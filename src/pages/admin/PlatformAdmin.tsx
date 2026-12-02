@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import PageHeader from "../../components/PageHeader";
 import EmptyState from "../../components/EmptyState";
 import Modal from "../../components/Modal";
@@ -35,11 +35,46 @@ type Report = {
 type Log = {
   id: number;
   actor_id: string | null;
+  actor_name: string | null;
+  actor_email: string | null;
   action: string;
   entity: string;
-  entity_id: string;
+  entity_id: string | null;
+  details: Record<string, unknown> | null;
   created_at: string;
 };
+
+const activityActionLabel = (action: string) => {
+  if (action === 'insert') return 'أضاف';
+  if (action === 'update') return 'عدّل';
+  if (action === 'delete') return 'حذف';
+  if (action === 'publish') return 'نشر';
+  if (action === 'unpublish') return 'ألغى نشر';
+  if (action === 'archive') return 'أرشف';
+  if (action === 'restore') return 'استعاد';
+  if (action === 'view') return 'شاهد';
+  if (action === 'role:admin') return 'منح صلاحية مشرف لـ';
+  if (action === 'role:student') return 'سحب صلاحية المشرف من';
+  if (action === 'import:replace') return 'استبدل أسئلة';
+  if (action === 'import:append') return 'أضاف أسئلة إلى';
+  return action;
+};
+
+const activityEntityLabel = (entity: string) => ({
+  subjects: 'مادة',
+  lessons: 'درس',
+  question_banks: 'بنك أسئلة',
+  questions: 'سؤال',
+  question_reports: 'بلاغ',
+  profiles: 'مستخدم',
+  chat_channels: 'قناة شات',
+  chat_channel_members: 'عضو شات',
+  chat_messages: 'رسالة شات',
+  flashcard_decks: 'مجموعة بطاقات',
+  flashcards: 'بطاقة تعليمية',
+  question_media: 'ملف سؤال',
+  question_details: 'تفاصيل سؤال',
+}[entity] ?? entity);
 function Reports() {
   const { user } = useAuth();
   const [filter, setFilter] = useState("open");
@@ -113,7 +148,15 @@ function Reports() {
           <p dir="ltr" className="break-all text-xs text-muted">
             Question: {r.question_id}
           </p>
-          <ActionButton size="sm" onClick={() => setEdit({ ...r })}>
+          <ActionButton size="sm" onClick={() => {
+            setEdit({ ...r });
+            void rpc('record_admin_activity', {
+              p_action: 'view',
+              p_entity: 'question_reports',
+              p_entity_id: r.id,
+              p_details: { status: r.status },
+            }).catch(() => undefined);
+          }}>
             مراجعة البلاغ
           </ActionButton>
         </article>
@@ -572,16 +615,11 @@ function ContentSearch() {
   );
 }
 export default function PlatformAdmin() {
-  const [tab, setTab] = useState("reports");
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(searchParams.get("tab") === "log" ? "log" : "reports");
   const log = useAsync(async () => {
     if (tab !== "log") return [];
-    const { data, error } = await platformClient()
-      .from("activity_log")
-      .select("id,actor_id,action,entity,entity_id,created_at")
-      .order("id", { ascending: false })
-      .limit(100);
-    if (error) throw error;
-    return data as Log[];
+    return rpc<Log[]>("list_admin_activity", { p_limit: 100 });
   }, tab);
   const stats = useAsync(
     () => rpc<Record<string, number>>("staff_overview"),
@@ -638,13 +676,15 @@ export default function PlatformAdmin() {
           {log.data?.map((l) => (
             <article
               key={l.id}
-              className="glass-panel space-y-2 rounded-2xl p-4 text-sm"
+              className="glass-panel space-y-2 rounded-2xl border-s-4 border-accent/50 p-4 text-sm"
             >
-              <p dir="ltr">
-                {l.action} · {l.entity}
+              <p className="font-semibold">
+                <span>{l.actor_name || l.actor_email || 'النظام'}</span>{' '}
+                <span className="text-accent">{activityActionLabel(l.action)}</span>{' '}
+                <span>{activityEntityLabel(l.entity)}</span>
               </p>
-              <p dir="ltr" className="break-all text-xs text-muted">
-                Actor: {l.actor_id ?? "system"} · Content: {l.entity_id}
+              <p className="text-xs text-muted">
+                {l.entity_id ? `المعرّف: ${l.entity_id}` : 'عملية عامة'}
               </p>
               <p className="text-xs text-muted">
                 {new Date(l.created_at).toLocaleString("ar")}
@@ -652,8 +692,8 @@ export default function PlatformAdmin() {
             </article>
           ))}
           <p className="text-xs text-muted">
-            أحدث ١٠٠ عملية منذ تفعيل التحديث. أرقام المستخدمين ثابتة للتتبّع؛
-            دليل الحسابات متاح للمالك فقط.
+            أحدث ١٠٠ فعالية. يشمل السجل الإضافات والتعديلات والحذف والنشر والأرشفة
+            وتغييرات الصلاحيات ومراجعة البلاغات ورسائل الشات.
           </p>
         </div>
       )}
