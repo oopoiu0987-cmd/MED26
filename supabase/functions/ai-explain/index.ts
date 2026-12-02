@@ -24,15 +24,16 @@ Deno.serve(async (req) => {
     const mode = typeof body.mode === 'string' ? body.mode : 'explain_correct';
     const followup = typeof body.followup === 'string' ? body.followup.trim().slice(0, 1200) : '';
     if (!/^[0-9a-f-]{36}$/i.test(questionId) || !modes.has(mode)) return fail('invalid_request', 400, origin);
-    if (!geminiKey) return fail('provider_unavailable', 503, origin);
+    if (!geminiKey) { console.info(JSON.stringify({ event: 'ai_explain_failure', stage: 'config', code: 'missing_key' })); return fail('provider_unavailable', 503, origin); }
     const { data: question, error: questionError } = await userClient.rpc('get_ai_question_context', { p_question: questionId });
-    if (questionError || !question) return fail('not_found', 404, origin);
+    if (questionError || !question) { console.info(JSON.stringify({ event: 'ai_explain_failure', stage: 'rpc', code: questionError?.code ?? 'empty_context' })); return fail('not_found', 404, origin); }
     const intent = mode === 'hint' ? 'أعط تلميحاً تدريجياً ولا تكشف الإجابة الصحيحة مباشرة.' : mode === 'why_choices' ? 'اشرح سبب صحة الخيار الصحيح وسبب خطأ كل خيار آخر، بمقارنة تعليمية.' : mode === 'simplify' ? 'بسّط الفكرة في نقاط قصيرة، ثم اذكر سبب الإجابة الصحيحة.' : 'اشرح سبب صحة الإجابة الصحيحة واربِطها بالمعلومة الطبية الأساسية.';
     const prompt = `أنت مدرس طب مساعد داخل منصة MED26. أجب بالعربية مع إبقاء المصطلحات الطبية English بين قوسين عند الحاجة. ${intent}\n\nالسؤال:\n${question.body}\n\nالخيارات:\n${(question.choices as string[]).map((choice, i) => `${i + 1}. ${choice}`).join('\n')}\n\nالإجابة الصحيحة المحفوظة في قاعدة البيانات: الخيار رقم ${Number(question.correct_index) + 1}.\nالشرح الأصلي إن وجد:\n${question.explanation || 'لا يوجد شرح أصلي.'}\n\n${followup ? `طلب الطالب الإضافي: ${followup}` : ''}\nلا تخترع معلومات غير لازمة، ولا تقل إنك طبيب، ووجّه الطالب لفهم المفهوم لا للحفظ فقط.`;
     const payload = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.25, maxOutputTokens: 1200 } };
     let response: Response | null = null;
     for (const model of ['gemini-3.6-flash', 'gemini-2.5-flash']) {
-      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(25000), body: JSON.stringify(payload) });
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey }, signal: AbortSignal.timeout(18000), body: JSON.stringify(payload) });
+      console.info(JSON.stringify({ event: 'ai_explain_provider', model, status: response.status }));
       if (response.ok || response.status === 429) break;
     }
     if (!response || response.status === 429) return fail('rate_limit', 429, origin);
