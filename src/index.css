@@ -105,6 +105,21 @@
   .tree-growth-1 { transform: scale(.84) translateY(7px); filter: saturate(.9); }
   .tree-growth-2 { transform: scale(.96) translateY(2px); filter: saturate(1); }
   .tree-growth-3 { transform: scale(1.1) translateY(-3px); filter: saturate(1.15) drop-shadow(0 8px 16px rgb(var(--accent) / .22)); }
+  .onboarding-page { min-height: calc(100vh - 120px); }
+  .onboarding-glow { position: absolute; inset: 8% 12% auto; height: 420px; border-radius: 999px; background: radial-gradient(ellipse, rgb(var(--accent) / .13), transparent 68%); filter: blur(18px); pointer-events: none; }
+  .onboarding-watermark { position: absolute; z-index: 0; inset-inline: 8%; top: 150px; width: 84%; opacity: .055; pointer-events: none; user-select: none; }
+  .onboarding-card { position: relative; min-height: 190px; overflow: hidden; border: 1px solid rgb(var(--border)); border-radius: 28px; background: linear-gradient(145deg, rgb(var(--surface) / .96), rgb(var(--accent) / .045)); padding: 24px; box-shadow: 0 16px 45px rgb(var(--fg) / .06), inset 0 1px 0 rgb(255 255 255 / .6); transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease, background .25s ease; }
+  .onboarding-card::before { position: absolute; content: ""; width: 160px; height: 160px; inset-inline-end: -58px; top: -58px; border-radius: 50%; background: rgb(var(--accent) / .10); transition: transform .35s ease; }
+  .onboarding-card:hover, .onboarding-card:focus-visible { border-color: rgb(var(--accent) / .65); transform: translateY(-5px); box-shadow: 0 22px 55px rgb(var(--accent) / .16), inset 0 1px 0 rgb(255 255 255 / .75); }
+  .onboarding-card:hover::before, .onboarding-card:focus-visible::before { transform: scale(1.45); }
+  .onboarding-card.is-selected { border-color: rgb(var(--accent) / .8); background: linear-gradient(145deg, rgb(var(--accent) / .12), rgb(var(--surface) / .96)); box-shadow: 0 18px 55px rgb(var(--accent) / .18); }
+  .onboarding-card-number { position: absolute; z-index: 1; inset-inline-start: 24px; top: 20px; color: rgb(var(--accent) / .55); font-size: .75rem; font-weight: 800; letter-spacing: .16em; }
+  .onboarding-card-arrow { position: absolute; inset-inline-end: 24px; bottom: 22px; color: rgb(var(--accent)); font-size: 1.35rem; transition: transform .25s ease; }
+  .onboarding-card:hover .onboarding-card-arrow, .onboarding-card:focus-visible .onboarding-card-arrow { transform: translateX(-5px); }
+  .onboarding-module-card { min-height: 230px; }
+  .onboarding-module-icon { position: relative; z-index: 1; display: grid; width: 52px; height: 52px; place-items: center; border-radius: 17px; background: rgb(var(--accent) / .12); color: rgb(var(--accent)); font-size: 1.55rem; }
+  .onboarding-open-label { position: absolute; z-index: 1; inset-inline-end: 24px; bottom: 25px; color: rgb(var(--accent)); font-size: .85rem; font-weight: 700; }
+  @media (max-width: 639px) { .onboarding-card { min-height: 160px; padding: 20px; border-radius: 23px; } .onboarding-module-card { min-height: 210px; } .onboarding-watermark { inset-inline: -25%; top: 230px; width: 150%; opacity: .045; } }
 }
 
 /* The AI review dialog inherits MED26's calm medical tokens. */
