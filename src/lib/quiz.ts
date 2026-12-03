@@ -52,6 +52,16 @@ const client = () => {
   return supabase;
 };
 
+function recordStudentActivity(action: string, entity: string, entityId?: string, details: Record<string, unknown> = {}) {
+  if (!supabase) return;
+  void Promise.resolve(supabase.rpc("record_user_activity", {
+    p_action: action,
+    p_entity: entity,
+    p_entity_id: entityId ?? null,
+    p_details: details,
+  })).catch(() => undefined);
+}
+
 interface RawQuestion {
   id: string;
   bank_id: string;
@@ -150,6 +160,7 @@ export async function checkAnswer(
     correct_index: number;
     explanation: string;
   };
+  recordStudentActivity("answer", "questions", questionId, { selected, is_correct: r.is_correct });
   return {
     isCorrect: r.is_correct,
     correctIndex: r.correct_index,
@@ -173,6 +184,7 @@ export async function startExam(bankId: string): Promise<ExamSession> {
   });
   if (error) throw error;
   const r = data as RawSession;
+  recordStudentActivity("start", "quiz_attempts", r.attempt_id, { bank_id: bankId, mode: "exam" });
   return {
     attemptId: r.attempt_id,
     timeLimitSeconds: r.time_limit_seconds,
@@ -195,6 +207,7 @@ export async function saveExamAnswer(
     p_selected: selected,
   });
   if (error) throw error;
+  recordStudentActivity("answer", "quiz_attempts", attemptId, { question_id: questionId, selected });
 }
 
 export async function finishExam(attemptId: string): Promise<ScoredResult> {
@@ -202,7 +215,9 @@ export async function finishExam(attemptId: string): Promise<ScoredResult> {
     p_attempt_id: attemptId,
   });
   if (error) throw error;
-  return toScored(data as { score: number; total: number; items: RawItem[] });
+  const result = data as { score: number; total: number; items: RawItem[] };
+  recordStudentActivity("finish", "quiz_attempts", attemptId, { score: result.score, total: result.total });
+  return toScored(result);
 }
 
 /** Guest exam: scores the given questions and stores nothing. */
@@ -269,6 +284,7 @@ export async function addBookmark(
     .from("bookmarks")
     .insert({ user_id: userId, question_id: questionId });
   if (error) throw error;
+  recordStudentActivity("bookmark_add", "questions", questionId);
 }
 
 export async function removeBookmark(
@@ -281,6 +297,7 @@ export async function removeBookmark(
     .eq("user_id", userId)
     .eq("question_id", questionId);
   if (error) throw error;
+  recordStudentActivity("bookmark_remove", "questions", questionId);
 }
 
 /** Read saved feedback without creating another attempt or changing the review interval. */
@@ -312,6 +329,7 @@ export async function startCustomExam(
   });
   if (error) throw error;
   const r = data as RawSession;
+  recordStudentActivity("start", "quiz_attempts", r.attempt_id, { bank_ids: bankIds, mode: "custom" });
   return {
     attemptId: r.attempt_id,
     timeLimitSeconds: r.time_limit_seconds,

@@ -37,6 +37,7 @@ type Log = {
   actor_id: string | null;
   actor_name: string | null;
   actor_email: string | null;
+  actor_role: "owner" | "admin" | "student" | string | null;
   action: string;
   entity: string;
   entity_id: string | null;
@@ -59,6 +60,11 @@ const activityActionLabel = (action: string) => {
   if (action === 'role:student') return 'سحب صلاحية المشرف من';
   if (action === 'import:replace') return 'استبدل أسئلة';
   if (action === 'import:append') return 'أضاف أسئلة إلى';
+  if (action === 'start') return 'بدأ';
+  if (action === 'answer') return 'أجاب عن';
+  if (action === 'finish') return 'أنهى';
+  if (action === 'bookmark_add') return 'حفظ في المفضلة';
+  if (action === 'bookmark_remove') return 'أزال من المفضلة';
   return action;
 };
 
@@ -87,6 +93,8 @@ const severityClass = (severity: string) =>
     : severity === "medium"
       ? "border-amber-400/70 bg-amber-500/10 text-amber-100"
       : "border-emerald-400/70 bg-emerald-500/10 text-emerald-100";
+const actorRoleLabel = (role: string | null) =>
+  role === "owner" ? "المالك" : role === "admin" ? "مشرف" : role === "student" ? "طالب" : "مستخدم";
 function Reports() {
   const { user } = useAuth();
   const [filter, setFilter] = useState("open");
@@ -666,10 +674,11 @@ export default function PlatformAdmin() {
   const exportLog = () => {
     const escape = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
     const rows = [
-      ["الوقت", "الإداري", "العملية", "العنصر", "اسم العنصر", "الخطورة", "المعرّف"],
+      ["الوقت", "الفاعل", "النوع", "العملية", "العنصر", "اسم العنصر", "الخطورة", "المعرّف"],
       ...filteredLogs.map((item) => [
         new Date(item.created_at).toLocaleString("ar"),
         item.actor_name || item.actor_email || "النظام",
+        actorRoleLabel(item.actor_role),
         activityActionLabel(item.action),
         activityEntityLabel(item.entity),
         item.entity_label || "",
@@ -756,7 +765,7 @@ export default function PlatformAdmin() {
             ))}
           </div>
           <div className="glass-panel grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-4">
-            <input className={inputCls} placeholder="ابحث باسم الإداري أو العنصر أو المعرّف" value={logSearch} onChange={(event) => setLogSearch(event.target.value)} />
+            <input className={inputCls} placeholder="ابحث باسم الطالب أو الإداري أو العنصر" value={logSearch} onChange={(event) => setLogSearch(event.target.value)} />
             <select className={inputCls} value={logAction} onChange={(event) => setLogAction(event.target.value)}>
               <option value="all">كل العمليات</option>
               {[...new Set((log.data ?? []).map((item) => item.action))].map((action) => <option key={action} value={action}>{activityActionLabel(action)}</option>)}
@@ -784,7 +793,7 @@ export default function PlatformAdmin() {
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="font-semibold">
-                <span>{l.actor_name || l.actor_email || 'النظام'}</span>{' '}
+                <span>{l.actor_name || l.actor_email || 'النظام'}</span>{' '}<span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs text-accent">{actorRoleLabel(l.actor_role)}</span>{' '}
                 <span className="text-accent">{activityActionLabel(l.action)}</span>{' '}
                 <span>{activityEntityLabel(l.entity)}</span>{l.entity_label ? `: ${l.entity_label}` : ""}
                 </p>
@@ -800,12 +809,12 @@ export default function PlatformAdmin() {
             </article>
           ))}
           <p className="text-xs text-muted">
-            أحدث ١٠٠ فعالية. هذا المركز ومعلوماته وتصديره متاح للمالك فقط، ويشمل الإضافات والتعديلات والحذف والنشر والأرشفة وتغييرات الصلاحيات ومراجعة البلاغات ورسائل الشات.
+            أحدث ١٠٠ فعالية. هذا المركز ومعلوماته وتصديره متاح للمالك فقط، ويشمل نشاط الطلاب والإداريين: بدء وحل الاختبارات، الإجابات، الإشارات المرجعية، والإضافات والتعديلات والحذف والنشر.
           </p>
           {selectedLog && (
-            <Modal title="تفاصيل فعالية إدارية" onClose={() => setSelectedLog(null)}>
+            <Modal title="تفاصيل الفعالية" onClose={() => setSelectedLog(null)}>
               <div className="space-y-3 text-sm">
-                <p><strong>الإداري:</strong> {selectedLog.actor_name || selectedLog.actor_email || "النظام"}</p>
+                <p><strong>الفاعل:</strong> {selectedLog.actor_name || selectedLog.actor_email || "النظام"} · {actorRoleLabel(selectedLog.actor_role)}</p>
                 <p><strong>العملية:</strong> {activityActionLabel(selectedLog.action)}</p>
                 <p><strong>العنصر:</strong> {activityEntityLabel(selectedLog.entity)}{selectedLog.entity_label ? ` · ${selectedLog.entity_label}` : ""}</p>
                 <p><strong>الوقت:</strong> {new Date(selectedLog.created_at).toLocaleString("ar")}</p>

@@ -38,5 +38,5 @@ export default function AuthCallbackPage() {
         <Link to="/entry">العودة إلى تسجيل الدخول</Link>
       </Notice>
     );
-  return <Navigate to={safeReturnPath(params.get("next") ?? stored)} replace />;
+  return <Navigate to="/onboarding" replace state={{ from: safeReturnPath(params.get("next") ?? stored) }} />;
 }
