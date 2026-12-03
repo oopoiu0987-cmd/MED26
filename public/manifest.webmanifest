@@ -1,0 +1,20 @@
+{
+  "name": "MED26 — التعليم الطبي",
+  "short_name": "MED26",
+  "description": "منصة MED26 للمواد والتدريبات الطبية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/MED26/#/dashboard",
+  "scope": "/MED26/",
+  "display": "standalone",
+  "background_color": "#0c0a14",
+  "theme_color": "#654DBA",
+  "icons": [
+    {
+      "src": "/MED26/brand/med26-purple.png",
+      "sizes": "1850x850",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

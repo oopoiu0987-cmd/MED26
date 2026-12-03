@@ -6,6 +6,12 @@ import { AuthProvider } from './lib/auth';
 import { ThemeProvider } from './lib/theme';
 import './index.css';
 
+if (import.meta.env.BASE_URL !== "/" && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
+  });
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>

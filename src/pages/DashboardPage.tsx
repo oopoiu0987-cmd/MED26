@@ -7,6 +7,7 @@ import ProgressBar from "../components/quiz/ProgressBar";
 import { useAuth } from "../lib/auth";
 import { getBankTaskCatalog, getCompletedBankTasks, getDashboard, setBankTaskCompleted, type BankTask } from "../lib/platform";
 import { useAsync } from "../lib/useAsync";
+import MobileFeatures from "../components/MobileFeatures";
 
 const link =
   "inline-flex min-h-11 items-center rounded-full border border-border px-5 py-2 text-sm font-semibold hover:border-accent hover:text-accent";
@@ -92,6 +93,7 @@ export default function DashboardPage() {
         title="مساحتك الدراسية"
         description="خطوات صغيرة، معرفة راسخة. تابع تقدّمك وخطّط لمراجعتك القادمة."
       />
+      <MobileFeatures />
       <nav className="mb-8 flex flex-wrap gap-3" aria-label="أدوات التعلم">
         <Link className={link} to="/review">
           المراجعة الذكية
