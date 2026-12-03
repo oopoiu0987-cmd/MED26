@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import PageHeader from "../components/PageHeader";
-import { ActionButton, Notice } from "../components/admin/ui";
 import { useAuth } from "../lib/auth";
 
 const STORAGE_KEY = "med26-academic-context-v2";
@@ -12,26 +10,87 @@ export default function OnboardingPage() {
   const [step, setStep] = useState<"year" | "module">("year");
   const [year, setYear] = useState("");
   const [module, setModule] = useState("");
-  if (!ready) return <div className="py-20 text-center text-muted">جارٍ تجهيز مسارك الدراسي…</div>;
+
+  if (!ready) {
+    return <div className="py-20 text-center text-lg text-muted">جارٍ التحميل…</div>;
+  }
+
   const save = () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ year, module, updatedAt: new Date().toISOString() }));
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ year, module, updatedAt: new Date().toISOString() }),
+    );
     navigate("/subjects", { replace: true });
   };
+
   return (
-    <div className="mx-auto max-w-2xl py-4 sm:py-10">
-      <PageHeader title="لنجهّز مسارك الدراسي" description="اختر السنة والموديول لتظهر لك مواد MED26 المناسبة فقط." />
-      <div className="glass-panel space-y-6 rounded-3xl p-6 sm:p-8">
-        <div className="flex items-center gap-2 text-xs text-muted"><span className="rounded-full bg-accent px-3 py-1 text-accent-fg">{step === "year" ? "١" : "٢"}</span><span>اختيار {step === "year" ? "السنة" : "الموديول"}</span></div>
-        {step === "year" ? <>
-          <div><h2 className="text-2xl font-semibold text-fg">أي سنة تدرس؟</h2><p className="mt-2 text-sm text-muted">سيُستخدم اختيارك لترتيب المحتوى الدراسي.</p></div>
-          <button type="button" aria-pressed={year === "second_medicine"} onClick={() => setYear("second_medicine")} className={`w-full rounded-2xl border p-5 text-start transition ${year === "second_medicine" ? "border-accent bg-accent/10 text-accent" : "border-border bg-surface hover:border-accent/50"}`}><span className="block text-lg font-semibold">السنة الثانية طب</span><span className="mt-1 block text-sm text-muted">Second Year Medicine</span></button>
-          <ActionButton disabled={!year} onClick={() => setStep("module")}>التالي</ActionButton>
-        </> : <>
-          <div><h2 className="text-2xl font-semibold text-fg">أي موديول تدرس؟</h2><p className="mt-2 text-sm text-muted">اختر الموديول لتنتقل إلى المحتوى المنشور الخاص به.</p></div>
-          <button type="button" aria-pressed={module === "MSS"} onClick={() => setModule("MSS")} className={`w-full rounded-2xl border p-5 text-start transition ${module === "MSS" ? "border-accent bg-accent/10 text-accent" : "border-border bg-surface hover:border-accent/50"}`}><span className="block text-lg font-semibold">MSS</span><span className="mt-1 block text-sm text-muted">Medical Sciences — المحتوى التدريبي</span></button>
-          {!module && <Notice tone="warning">اختر MSS ثم اضغط «عرض المحتوى».</Notice>}
-          <div className="flex flex-wrap gap-3"><ActionButton variant="secondary" onClick={() => setStep("year")}>رجوع</ActionButton><ActionButton disabled={!module} onClick={save}>عرض المحتوى</ActionButton></div>
-        </>}
+    <div className="mx-auto max-w-2xl py-8 sm:py-16">
+      <div className="glass-panel rounded-3xl p-7 text-center sm:p-12">
+        {step === "year" ? (
+          <>
+            <h1 className="text-3xl font-bold leading-relaxed text-fg sm:text-4xl">
+              في أي سنة تدرس؟
+            </h1>
+            <button
+              type="button"
+              aria-pressed={year === "second_medicine"}
+              onClick={() => setYear("second_medicine")}
+              className={`mt-10 w-full rounded-2xl border-2 px-6 py-6 text-xl font-bold transition sm:text-2xl ${
+                year === "second_medicine"
+                  ? "border-accent bg-accent/10 text-accent"
+                  : "border-border bg-surface text-fg hover:border-accent/60"
+              }`}
+            >
+              السنة الثانية طب
+            </button>
+            <button
+              type="button"
+              disabled={!year}
+              onClick={() => setStep("module")}
+              className="mt-7 min-h-12 rounded-2xl bg-accent px-8 py-3 text-lg font-bold text-accent-fg shadow-lg shadow-accent/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              التالي
+            </button>
+          </>
+        ) : (
+          <>
+            <h1 className="text-3xl font-bold leading-relaxed text-fg sm:text-4xl">
+              أي موديول تدرس؟
+            </h1>
+            <p className="mt-4 text-lg text-muted sm:text-xl">
+              اختر موديولك لفتح المحتوى
+            </p>
+            <button
+              type="button"
+              aria-pressed={module === "MSS"}
+              onClick={() => setModule("MSS")}
+              className={`mt-8 w-full rounded-2xl border-2 px-6 py-6 text-2xl font-bold transition ${
+                module === "MSS"
+                  ? "border-accent bg-accent/10 text-accent"
+                  : "border-border bg-surface text-fg hover:border-accent/60"
+              }`}
+            >
+              MSS
+            </button>
+            <div className="mt-7 flex justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setStep("year")}
+                className="min-h-12 rounded-2xl border border-border bg-surface px-6 py-3 text-lg font-semibold text-fg transition hover:border-accent/60"
+              >
+                رجوع
+              </button>
+              <button
+                type="button"
+                disabled={!module}
+                onClick={save}
+                className="min-h-12 rounded-2xl bg-accent px-7 py-3 text-lg font-bold text-accent-fg shadow-lg shadow-accent/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                فتح المحتوى
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
