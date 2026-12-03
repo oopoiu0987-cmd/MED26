@@ -1,6 +1,6 @@
 import { backend } from "../lib/supabase";
 import { Notice } from "./admin/ui";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, Navigate, useLocation } from "react-router-dom";
 import ThemeToggle from "./ThemeToggle";
 import { useAuth } from "../lib/auth";
 
@@ -13,9 +13,14 @@ const brandLogo = `${import.meta.env.BASE_URL}brand/med26-purple.png`;
 export default function Layout() {
   const { isStaff, ready, user } = useAuth();
   const { pathname } = useLocation();
+  const needsAcademicChoice = Boolean(
+    ready && user && !isStaff && pathname !== "/onboarding" && pathname !== "/auth/callback" &&
+      !localStorage.getItem("med26-academic-context-v2"),
+  );
   const isQuiz = /\/banks\/[^/]+\/(study|exam|review|deep-dive)$/.test(
     pathname,
   );
+  if (needsAcademicChoice) return <Navigate to="/onboarding" replace state={{ from: pathname }} />;
   return (
     <div className="flex min-h-screen flex-col">
       <a

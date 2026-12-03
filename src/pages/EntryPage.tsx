@@ -135,7 +135,7 @@ export default function EntryPage() {
             </div>
           </div>
           <Link
-            to="/subjects"
+            to="/onboarding"
             className="shrink-0 rounded-full bg-accent px-5 py-2.5 text-center text-sm font-semibold text-accent-fg shadow-lg shadow-accent/20 transition hover:-translate-y-0.5"
           >
             متابعة كضيف

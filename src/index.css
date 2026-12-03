@@ -2,32 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
-/* MED26 modern violet palette: calm, clinical, and warm without harsh contrast. */
+/* MED26 original violet palette: the calm violet identity used by the first design. */
 :root {
-  --bg: 250 248 252;
+  --bg: 248 247 252;
   --surface: 255 255 255;
-  --fg: 45 35 56;
-  --muted: 112 101 126;
-  --border: 232 224 239;
-  --accent: 112 76 150;
+  --fg: 32 27 47;
+  --muted: 105 97 121;
+  --border: 225 220 235;
+  --accent: 101 77 186;
   --accent-fg: 255 255 255;
-  --gold: 166 139 202;
-  --secondary: 145 112 177;
-  --accent-end: 83 56 122;
+  --gold: 101 77 186;
+  --secondary: 101 77 186;
+  --accent-end: 120 100 216;
   color-scheme: light;
 }
 
 :root.dark {
-  --bg: 35 29 43;
-  --surface: 49 39 59;
-  --fg: 247 242 251;
-  --muted: 194 180 205;
-  --border: 87 70 101;
-  --accent: 181 143 214;
+  --bg: 12 10 20;
+  --surface: 23 19 34;
+  --fg: 244 242 250;
+  --muted: 166 157 185;
+  --border: 53 45 69;
+  --accent: 185 171 239;
   --accent-fg: 255 255 255;
-  --gold: 202 170 229;
-  --secondary: 176 139 207;
-  --accent-end: 126 88 171;
+  --gold: 185 171 239;
+  --secondary: 185 171 239;
+  --accent-end: 120 100 216;
   color-scheme: dark;
 }
 
@@ -63,8 +63,8 @@
   button:not(:disabled):active, a:active { transform: translateY(1px); }
   button, a { touch-action: manipulation; }
   button:disabled { transform: none; }
-  .bg-accent { background-color: #704c96; color: #fff; }
-  :root:not(.dark) .bg-accent { background-color: #704c96; }
+  .bg-accent { background-color: #7864D8; color: #fff; }
+  :root:not(.dark) .bg-accent { background-color: #654DBA; }
 }
 @layer components {
   .eyebrow { color: rgb(var(--gold)); font-size: .7rem; font-weight: 500; letter-spacing: .08em; }
@@ -77,8 +77,8 @@
 .hero-title { font-size: clamp(2rem, 3.3vw, 3.1rem); line-height: 1.7; letter-spacing: -.025em; }
 .brand-logo { display: block; width: 112px; height: auto; }
 .brand-backdrop { overflow: hidden; z-index: 0; }
-  .brand-light { position: absolute; width: 75%; height: 75%; inset-inline-end: -12%; top: -2%; background: radial-gradient(ellipse, #704c961a, transparent 68%); filter: blur(24px); }
-  .brand-watermark { position: absolute; width: 50%; max-width: none; height: auto; inset-inline-end: 0; top: 19%; opacity: .38; filter: drop-shadow(0 1px 0 #e9dff540) drop-shadow(0 12px 35px #704c961c); }
+  .brand-light { position: absolute; width: 75%; height: 75%; inset-inline-end: -12%; top: -2%; background: radial-gradient(ellipse, #7864d825, transparent 68%); filter: blur(24px); }
+  .brand-watermark { position: absolute; width: 50%; max-width: none; height: auto; inset-inline-end: 0; top: 19%; opacity: .38; filter: drop-shadow(0 1px 0 #e9e4ff40) drop-shadow(0 12px 35px #7864d820); }
 :root:not(.dark) .brand-watermark { opacity: .58; }
 .brand-space { min-height: 420px; }
 @media (max-width: 1023px) {

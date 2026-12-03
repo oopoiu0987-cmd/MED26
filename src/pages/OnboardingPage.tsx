@@ -1,19 +1,18 @@
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import PageHeader from "../components/PageHeader";
 import { ActionButton, Notice } from "../components/admin/ui";
 import { useAuth } from "../lib/auth";
 
-const STORAGE_KEY = "med26-academic-context";
+const STORAGE_KEY = "med26-academic-context-v2";
 
 export default function OnboardingPage() {
-  const { user, ready } = useAuth();
+  const { ready } = useAuth();
   const navigate = useNavigate();
   const [step, setStep] = useState<"year" | "module">("year");
   const [year, setYear] = useState("");
   const [module, setModule] = useState("");
   if (!ready) return <div className="py-20 text-center text-muted">جارٍ تجهيز مسارك الدراسي…</div>;
-  if (!user) return <Navigate to="/entry" replace />;
   const save = () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ year, module, updatedAt: new Date().toISOString() }));
     navigate("/subjects", { replace: true });
