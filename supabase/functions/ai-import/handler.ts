@@ -37,8 +37,8 @@ const corsPolicy = importCorsPolicy({
   previewOrigins: Deno.env.get('AI_IMPORT_ALLOWED_PREVIEW_ORIGINS'),
 });
 const allowedOrigins = corsPolicy.origins;
-// Preserve the manually verified model; no fallback or environment override.
-const model = 'gemini-3.6-flash';
+// Use stable Gemini API model names and fall back only when a model is unavailable.
+const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 
 function dbError(error: { message: string; details?: string; code?: string } | null) {
   if (!error) return;
@@ -249,34 +249,42 @@ async function process(user: string, id: string, deadline = Date.now() + 125000)
     if (timeoutMs < 5000) throw new ImportError('request_budget_exhausted', 504, 60);
     providerSignal = AbortSignal.timeout(timeoutMs);
     stage = 'provider';
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: 'POST',
-        signal: providerSignal,
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: prompt(job.mode, start, end, count, keys) }] },
-          contents: [
-            { role: 'user', parts: [{ inlineData: { mimeType: 'application/pdf', data: btoa(binary) } }] },
-          ],
-          generationConfig: {
-            temperature: 0.1,
-            maxOutputTokens: 16000,
-            responseMimeType: 'application/json',
-            responseJsonSchema: OUTPUT_SCHEMA,
-          },
-        }),
-      },
-    ).catch((e: unknown) => {
-      console.info(JSON.stringify(geminiDiagnostic(null, model, null)));
-      const timedOut = providerSignal?.aborted || (e instanceof Error && e.name === 'TimeoutError');
-      throw new ImportError(
-        timedOut ? 'provider_timeout' : 'provider_network_error',
-        timedOut ? 504 : 502,
-        60,
-      );
-    });
+    let model = models[0];
+    let response: Response | null = null;
+    for (const candidate of models) {
+      model = candidate;
+      response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          signal: providerSignal,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: prompt(job.mode, start, end, count, keys) }] },
+            contents: [
+              { role: 'user', parts: [{ inlineData: { mimeType: 'application/pdf', data: btoa(binary) } }] },
+            ],
+            generationConfig: {
+              temperature: 0.1,
+              maxOutputTokens: 16000,
+              responseMimeType: 'application/json',
+              responseJsonSchema: OUTPUT_SCHEMA,
+            },
+          }),
+        },
+      ).catch((e: unknown) => {
+        console.info(JSON.stringify(geminiDiagnostic(null, model, null)));
+        const timedOut = providerSignal?.aborted || (e instanceof Error && e.name === 'TimeoutError');
+        throw new ImportError(
+          timedOut ? 'provider_timeout' : 'provider_network_error',
+          timedOut ? 504 : 502,
+          60,
+        );
+      });
+      if (response.ok || response.status === 429) break;
+      if (response.status !== 404 && response.status !== 500 && response.status !== 502 && response.status !== 503) break;
+    }
+    if (!response) throw new ImportError('provider_unavailable', 503, 60);
     let providerError: unknown = null;
     if (!response.ok) {
       try {

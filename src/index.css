@@ -100,6 +100,11 @@
 @layer components {
   .glass-panel { @apply border border-border/80 bg-surface/90 shadow-glass; }
   .quiz-sticky { @apply sticky top-16 z-10 rounded-2xl border border-border bg-bg/95 p-4 backdrop-blur-xl; }
+  .tree-growth-stage { display: inline-block; transform-origin: 50% 100%; transition: transform 900ms cubic-bezier(.2,.8,.2,1), filter 900ms ease; }
+  .tree-growth-0 { transform: scale(.72) translateY(12px); filter: saturate(.8); }
+  .tree-growth-1 { transform: scale(.84) translateY(7px); filter: saturate(.9); }
+  .tree-growth-2 { transform: scale(.96) translateY(2px); filter: saturate(1); }
+  .tree-growth-3 { transform: scale(1.1) translateY(-3px); filter: saturate(1.15) drop-shadow(0 8px 16px rgb(var(--accent) / .22)); }
 }
 
 /* The AI review dialog inherits MED26's calm medical tokens. */
