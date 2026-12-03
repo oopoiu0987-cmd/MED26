@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     const prompt = `أنت مدرس طب مساعد داخل منصة MED26. أجب بالعربية مع إبقاء المصطلحات الطبية English بين قوسين عند الحاجة. ${intent}\n\nالسؤال:\n${question.body}\n\nالخيارات:\n${(question.choices as string[]).map((choice, i) => `${i + 1}. ${choice}`).join('\n')}\n\nالإجابة الصحيحة المحفوظة في قاعدة البيانات: الخيار رقم ${Number(question.correct_index) + 1}.\nالشرح الأصلي إن وجد:\n${question.explanation || 'لا يوجد شرح أصلي.'}\n\n${followup ? `طلب الطالب الإضافي: ${followup}` : ''}\nلا تخترع معلومات غير لازمة، ولا تقل إنك طبيب، ووجّه الطالب لفهم المفهوم لا للحفظ فقط.`;
     const payload = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.25, maxOutputTokens: 1200 } };
     let response: Response | null = null;
-    for (const model of ['gemini-3.6-flash', 'gemini-2.5-flash']) {
+    for (const model of ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-2.0-flash-001']) {
       response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey }, signal: AbortSignal.timeout(18000), body: JSON.stringify(payload) });
       console.info(JSON.stringify({ event: 'ai_explain_provider', model, status: response.status }));
       if (response.ok || response.status === 429) break;
