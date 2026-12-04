@@ -24,6 +24,7 @@ export default function AuthCallbackPage() {
     if (ready && user && !roleError && !oauthError) {
       try {
         sessionStorage.removeItem("med26-auth-return");
+        sessionStorage.removeItem("med26-just-signed-out");
       } catch {
         /* Unavailable storage */
       }

@@ -94,7 +94,10 @@ export default function EntryPage() {
           <button
             type="button"
             disabled={googleDisabled}
-            onClick={() => run(user ? signOut : () => signInWithGoogle(from))}
+            onClick={() => run(user ? async () => {
+              try { sessionStorage.setItem("med26-just-signed-out", "1"); } catch { /* Unavailable storage */ }
+              await signOut();
+            } : () => signInWithGoogle(from))}
             className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
               user || configured
                 ? "bg-accent font-semibold text-accent-fg shadow-lg shadow-accent/20 hover:-translate-y-0.5"

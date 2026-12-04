@@ -33,8 +33,10 @@ export default function Layout() {
   const needsModuleChoice = Boolean(
     requireChoice && academicContext.year && !academicContext.module,
   );
+  let justSignedOut = false;
+  try { justSignedOut = sessionStorage.getItem("med26-just-signed-out") === "1"; } catch { /* Unavailable storage */ }
   const forceAcademicSetup = Boolean(
-    ready && user && !isStaff && routePath === "/",
+    ready && user && !isStaff && routePath === "/" && !justSignedOut,
   );
   const isQuiz = /\/banks\/[^/]+\/(study|exam|review|deep-dive)$/.test(
     pathname,
