@@ -12,17 +12,17 @@
   --accent: 113 103 168;
   --accent-fg: 255 255 255;
   --gold: 216 189 136;
-  --secondary: 27 37 66;
+  --secondary: 63 46 80;
   --accent-end: 148 138 197;
   color-scheme: light;
 }
 
 :root.dark {
-  --bg: 17 25 47;
-  --surface: 27 37 66;
+  --bg: 30 24 42;
+  --surface: 44 34 58;
   --fg: 246 244 240;
   --muted: 190 194 208;
-  --border: 63 74 108;
+  --border: 76 61 91;
   --accent: 148 138 197;
   --accent-fg: 17 25 47;
   --gold: 216 189 136;
