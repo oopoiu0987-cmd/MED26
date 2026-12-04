@@ -15,7 +15,7 @@ export default function ModulesPage() {
   const year = context.year;
   const label = academicYears.find((item) => item.value === year)?.label ?? "السنة الدراسية";
   const modules = year === "second_medicine"
-    ? [{ value: "MSS" as const, title: "MSS", detail: "Medical Systems & Sciences", icon: "✦" }]
+    ? [{ value: "MSS" as const, title: "MSS", detail: "Musculoskeletal", icon: "✦" }]
     : [];
 
   if (!ready) return <LoadingBlock label="جارٍ التحقق من تسجيل الدخول…" />;
@@ -36,7 +36,7 @@ export default function ModulesPage() {
   return (
     <div className="onboarding-page relative isolate mx-auto max-w-5xl overflow-hidden px-1 py-8 sm:py-14">
       <div className="onboarding-glow" aria-hidden="true" />
-      <img src={`${import.meta.env.BASE_URL}brand/med26-wine.png`} alt="" aria-hidden="true" className="onboarding-watermark" draggable={false} />
+      <img src={`${import.meta.env.BASE_URL}brand/med26-mocha.png`} alt="" aria-hidden="true" className="onboarding-watermark" draggable={false} />
       <section className="relative z-10 text-center">
         <p className="eyebrow">MED26 · {label}</p>
         <h1 className="mt-3 text-3xl font-bold leading-relaxed text-fg sm:text-5xl">اختر المديول</h1>
