@@ -4,11 +4,11 @@
 
 /* ميد٢٦: charcoal / petrol / terracotta identity with a real light mode. */
 :root {
-  --bg: 242 241 237;
-  --surface: 255 255 253;
-  --fg: 35 43 45;
-  --muted: 91 103 104;
-  --border: 211 218 216;
+  --bg: 235 235 231;
+  --surface: 247 247 243;
+  --fg: 52 58 59;
+  --muted: 99 108 108;
+  --border: 205 211 209;
   --accent: 124 65 55;
   --accent-fg: 255 249 243;
   --gold: 165 99 72;
