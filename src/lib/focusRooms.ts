@@ -3,7 +3,8 @@ import { supabase } from './supabase';
 
 export type FocusRoom = { id: string; name: string; invite_code: string; created_by: string; created_at: string };
 export type FocusMember = { room_id: string; user_id: string; role: 'owner' | 'member'; joined_at: string; profile?: { full_name: string | null; email: string | null } | null };
-export type FocusSession = { id: string; room_id: string; created_by: string; duration_seconds: number; started_at: string; ends_at: string; status: 'running' | 'completed' | 'withered' | 'cancelled'; tree: 'sprout' | 'pine' | 'oak' | 'cherry'; created_at: string };
+export type FocusTree = 'sprout' | 'pine' | 'oak' | 'cherry' | 'rose' | 'tulip' | 'sunflower' | 'lavender' | 'cactus';
+export type FocusSession = { id: string; room_id: string; created_by: string; duration_seconds: number; started_at: string; ends_at: string; status: 'running' | 'completed' | 'withered' | 'cancelled'; tree: FocusTree; created_at: string };
 export type FocusSessionMember = { session_id: string; user_id: string; status: 'focusing' | 'completed' | 'gave_up'; joined_at: string; profile?: { full_name: string | null; email: string | null } | null };
 
 function client() { if (!supabase) throw new UserError('سجّل الدخول لاستخدام غرف التركيز.'); return supabase; }

@@ -105,6 +105,10 @@
   .tree-growth-1 { transform: scale(.84) translateY(7px); filter: saturate(.9); }
   .tree-growth-2 { transform: scale(.96) translateY(2px); filter: saturate(1); }
   .tree-growth-3 { transform: scale(1.1) translateY(-3px); filter: saturate(1.15) drop-shadow(0 8px 16px rgb(var(--accent) / .22)); }
+  @keyframes focus-tree-breathe { 0%, 100% { transform: scale(1.02) translateY(0) rotate(-1deg); } 50% { transform: scale(1.09) translateY(-5px) rotate(1deg); } }
+  @keyframes focus-tree-sparkle { 0%, 100% { filter: saturate(1) drop-shadow(0 4px 8px rgb(var(--accent) / .12)); } 50% { filter: saturate(1.25) drop-shadow(0 10px 20px rgb(var(--accent) / .3)); } }
+  .tree-growth-1, .tree-growth-2, .tree-growth-3 { animation: focus-tree-breathe 3.2s ease-in-out infinite, focus-tree-sparkle 3.2s ease-in-out infinite; }
+  .tree-growth-3 { animation-duration: 2.4s, 2.4s; }
   .onboarding-page { min-height: calc(100vh - 120px); }
   .onboarding-glow { position: absolute; inset: 8% 12% auto; height: 420px; border-radius: 999px; background: radial-gradient(ellipse, rgb(var(--accent) / .13), transparent 68%); filter: blur(18px); pointer-events: none; }
   .onboarding-watermark { position: absolute; z-index: 0; inset-inline: 8%; top: 150px; width: 84%; opacity: .055; pointer-events: none; user-select: none; }

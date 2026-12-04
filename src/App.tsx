@@ -14,6 +14,7 @@ import FocusRoomsPage from './pages/FocusRoomsPage';
 import Layout from "./components/Layout";
 import EntryPage from "./pages/EntryPage";
 import OnboardingPage from "./pages/OnboardingPage";
+import ModulesPage from "./pages/ModulesPage";
 import LessonPage from "./pages/LessonPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import SubjectPage from "./pages/SubjectPage";
@@ -41,6 +42,7 @@ export default function App() {
           <Route path="auth/callback" element={<AuthCallbackPage/>} />
           <Route path="entry" element={<EntryPage />} />
           <Route path="onboarding" element={<OnboardingPage />} />
+          <Route path="modules" element={<ModulesPage />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="focus" element={<FocusRoomsPage />} />
           <Route path="review" element={<ReviewHub />} />

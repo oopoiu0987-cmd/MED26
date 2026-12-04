@@ -18,6 +18,7 @@ const MESSAGE_RULES: [string, string][] = [
   ['bank has no questions', 'لا توجد أسئلة في هذا البنك بعد.'],
   ['invalid choice', 'الاختيار غير صالح.'],
   ['sign in required', 'سجّل الدخول للمتابعة.'],
+  ['room already has a running session', 'توجد جلسة تركيز نشطة في هذه الغرفة، وتم فتحها لك بدل إنشاء جلسة مكررة.'],
 ];
 
 const CODE_MESSAGES: Record<string, string> = {

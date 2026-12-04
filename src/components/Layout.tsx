@@ -13,14 +13,25 @@ const brandLogo = `${import.meta.env.BASE_URL}brand/med26-purple.png`;
 export default function Layout() {
   const { isStaff, ready, user } = useAuth();
   const { pathname } = useLocation();
+  let academicContext: { year?: string; module?: string } = {};
+  try {
+    academicContext = JSON.parse(localStorage.getItem("med26-academic-context-v2") ?? "{}");
+  } catch {
+    academicContext = {};
+  }
   const needsAcademicChoice = Boolean(
-    ready && user && !isStaff && pathname !== "/onboarding" && pathname !== "/auth/callback" &&
-      !localStorage.getItem("med26-academic-context-v2"),
+    ready && user && !isStaff && pathname !== "/onboarding" && pathname !== "/modules" && pathname !== "/auth/callback" &&
+      !academicContext.year,
+  );
+  const needsModuleChoice = Boolean(
+    ready && user && !isStaff && pathname !== "/onboarding" && pathname !== "/modules" && pathname !== "/auth/callback" &&
+      academicContext.year && !academicContext.module,
   );
   const isQuiz = /\/banks\/[^/]+\/(study|exam|review|deep-dive)$/.test(
     pathname,
   );
   if (needsAcademicChoice) return <Navigate to="/onboarding" replace state={{ from: pathname }} />;
+  if (needsModuleChoice) return <Navigate to="/modules" replace state={{ from: pathname }} />;
   return (
     <div className="flex min-h-screen flex-col">
       <a

@@ -25,8 +25,9 @@ Deno.serve(async (req) => {
     const followup = typeof body.followup === 'string' ? body.followup.trim().slice(0, 1200) : '';
     if (!/^[0-9a-f-]{36}$/i.test(questionId) || !modes.has(mode)) return fail('invalid_request', 400, origin);
     if (!geminiKey) { console.info(JSON.stringify({ event: 'ai_explain_failure', stage: 'config', code: 'missing_key' })); return fail('provider_unavailable', 503, origin); }
-    const { data: question, error: questionError } = await userClient.rpc('get_ai_question_context', { p_question: questionId });
-    if (questionError || !question) { console.info(JSON.stringify({ event: 'ai_explain_failure', stage: 'rpc', code: questionError?.code ?? 'empty_context' })); return fail('not_found', 404, origin); }
+    const { data: rawQuestion, error: questionError } = await userClient.rpc('get_ai_question_context', { p_question: questionId });
+    const question = Array.isArray(rawQuestion) ? rawQuestion[0] : rawQuestion;
+    if (questionError || !question || typeof question.body !== 'string' || !Array.isArray(question.choices)) { console.info(JSON.stringify({ event: 'ai_explain_failure', stage: 'rpc', code: questionError?.code ?? 'empty_context' })); return fail('not_found', 404, origin); }
     const intent = mode === 'hint' ? 'أعط تلميحاً تدريجياً ولا تكشف الإجابة الصحيحة مباشرة.' : mode === 'why_choices' ? 'اشرح سبب صحة الخيار الصحيح وسبب خطأ كل خيار آخر، بمقارنة تعليمية.' : mode === 'simplify' ? 'بسّط الفكرة في نقاط قصيرة، ثم اذكر سبب الإجابة الصحيحة.' : 'اشرح سبب صحة الإجابة الصحيحة واربِطها بالمعلومة الطبية الأساسية.';
     const prompt = `أنت مدرس طب مساعد داخل منصة MED26. أجب بالعربية مع إبقاء المصطلحات الطبية English بين قوسين عند الحاجة. ${intent}\n\nالسؤال:\n${question.body}\n\nالخيارات:\n${(question.choices as string[]).map((choice, i) => `${i + 1}. ${choice}`).join('\n')}\n\nالإجابة الصحيحة المحفوظة في قاعدة البيانات: الخيار رقم ${Number(question.correct_index) + 1}.\nالشرح الأصلي إن وجد:\n${question.explanation || 'لا يوجد شرح أصلي.'}\n\n${followup ? `طلب الطالب الإضافي: ${followup}` : ''}\nلا تخترع معلومات غير لازمة، ولا تقل إنك طبيب، ووجّه الطالب لفهم المفهوم لا للحفظ فقط.`;
     const payload = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.25, maxOutputTokens: 1200 } };
@@ -36,7 +37,7 @@ Deno.serve(async (req) => {
       response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey }, signal: AbortSignal.timeout(15000), body: JSON.stringify(payload) });
       console.info(JSON.stringify({ event: 'ai_explain_provider', model, status: response.status }));
       if (response.ok || response.status === 429) break;
-      if (response.status !== 404 && response.status !== 500 && response.status !== 502 && response.status !== 503) break;
+      if (response.status !== 400 && response.status !== 404 && response.status !== 500 && response.status !== 502 && response.status !== 503) break;
     }
     if (!response || response.status === 429) return fail('rate_limit', 429, origin);
     if (!response.ok) return fail('provider_unavailable', 503, origin);

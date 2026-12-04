@@ -10,8 +10,8 @@ import { useAsync } from '../lib/useAsync';
 import { createFocusRoom, giveUpFocusSession, joinFocusRoom, listFocusMembers, listFocusRooms, listFocusSessions, listSessionMembers, startFocusSession, completeFocusSession, subscribeToFocusRoom, type FocusMember, type FocusRoom, type FocusSession, type FocusSessionMember } from '../lib/focusRooms';
 import { getEarnedFocusAchievements, getFocusAchievements, getFocusAnalytics, type FocusAnalytics } from '../lib/focusStats';
 
-const trees = { sprout: '🌱', pine: '🌲', oak: '🌳', cherry: '🌸' } as const;
-const treeNames = { sprout: 'شتلة', pine: 'صنوبر', oak: 'بلوط', cherry: 'كرز' } as const;
+const trees = { sprout: '🌱', pine: '🌲', oak: '🌳', cherry: '🌸', rose: '🌹', tulip: '🌷', sunflower: '🌻', lavender: '🪻', cactus: '🌵' } as const;
+const treeNames = { sprout: 'شتلة', pine: 'صنوبر', oak: 'بلوط', cherry: 'كرز', rose: 'وردة', tulip: 'توليب', sunflower: 'دوار الشمس', lavender: 'لافندر', cactus: 'صبار' } as const;
 const format = (seconds: number) => `${String(Math.floor(Math.max(0, seconds) / 60)).padStart(2, '0')}:${String(Math.max(0, seconds) % 60).padStart(2, '0')}`;
 
 export default function FocusRoomsPage() {
