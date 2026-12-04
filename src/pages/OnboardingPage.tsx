@@ -27,7 +27,7 @@ export default function OnboardingPage() {
       <div className="onboarding-glow" aria-hidden="true" />
       <img src={`${import.meta.env.BASE_URL}brand/med26-charcoal.png`} alt="" aria-hidden="true" className="onboarding-watermark" draggable={false} />
       <section className="relative z-10 text-center">
-        <p className="eyebrow">MED26 · بوابتك التعليمية</p>
+        <p className="eyebrow">ميد٢٦ · بوابتك التعليمية</p>
         <h1 className="mt-3 text-3xl font-bold leading-relaxed text-fg sm:text-5xl">في أي سنة تدرس؟</h1>
         <p className="mx-auto mt-3 max-w-xl text-base leading-8 text-muted sm:text-lg">اختر السنة، وسيتم نقلك مباشرة إلى صفحة المديولات الخاصة بها.</p>
       </section>

@@ -2,19 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
-/* MED26 charcoal palette: smoke, muted petrol, terracotta, and ivory. */
+/* ميد٢٦: charcoal / petrol / terracotta identity with a real light mode. */
 :root {
-  --bg: 26 30 34;
-  --surface: 38 45 50;
-  --fg: 241 239 232;
-  --muted: 181 188 188;
-  --border: 72 84 88;
-  --accent: 139 78 66;
-  --accent-fg: 249 242 235;
-  --gold: 205 145 113;
-  --secondary: 69 91 92;
-  --accent-end: 174 103 86;
-  color-scheme: dark;
+  --bg: 242 241 237;
+  --surface: 255 255 253;
+  --fg: 35 43 45;
+  --muted: 91 103 104;
+  --border: 211 218 216;
+  --accent: 124 65 55;
+  --accent-fg: 255 249 243;
+  --gold: 165 99 72;
+  --secondary: 62 92 92;
+  --accent-end: 155 84 69;
+  color-scheme: light;
 }
 
 :root.dark {

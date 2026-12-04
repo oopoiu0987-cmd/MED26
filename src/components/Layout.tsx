@@ -66,11 +66,11 @@ export default function Layout() {
           <Link
             to="/"
             className="flex items-center gap-3"
-            aria-label="MED26 — الصفحة الرئيسية"
+            aria-label="ميد٢٦ — الصفحة الرئيسية"
           >
             <img
               src={brandLogo}
-              alt="MED26 — Jazan University"
+              alt="ميد٢٦ — Jazan University"
               width="1850"
               height="850"
               className="brand-logo"
@@ -134,7 +134,7 @@ export default function Layout() {
       </main>
 
       <footer className="border-t border-border/70 py-6 text-center text-xs text-muted">
-        <span dir="ltr">© MED26</span>
+        <span dir="rtl">© ميد٢٦</span>
         <span className="mx-3 text-border">/</span>
         <span>مساحتك للتعلّم الطبي</span>
       </footer>
