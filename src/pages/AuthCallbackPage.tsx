@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Navigate, Link, useSearchParams } from "react-router-dom";
-import { useAuth } from "../lib/auth";
+import { useAcademicContext, useAuth } from "../lib/auth";
 import { safeReturnPath } from "../lib/deployment";
 import { LoadingBlock, Notice } from "../components/admin/ui";
 
 export default function AuthCallbackPage() {
-  const { ready, user, sessionError, retrySession, roleError, retryRole } = useAuth();
+  const { ready, user, sessionError, retrySession, roleError, retryRole, isStaff } = useAuth();
+  const academicContext = useAcademicContext();
   const [params] = useSearchParams();
   // PKCE error parameters may precede the HashRouter fragment on GitHub Pages.
   const outerParams = new URLSearchParams(window.location.search);
@@ -60,7 +61,10 @@ export default function AuthCallbackPage() {
         <Link to="/entry">العودة إلى تسجيل الدخول</Link>
       </Notice>
     );
-  // Layout applies academic setup only when needed. Staff and returning students
-  // should not be forced to overwrite their choices on every Google sign-in.
-  return <Navigate to={safeReturnPath(params.get("next") ?? outerParams.get("next") ?? stored)} replace />;
+  // Send a first-time student straight to setup from the OAuth callback. This
+  // avoids relying on a second redirect through /subjects, which can be missed
+  // on HashRouter deployments such as GitHub Pages.
+  const requested = safeReturnPath(params.get("next") ?? outerParams.get("next") ?? stored);
+  const target = !isStaff && !academicContext.year ? "/onboarding" : requested;
+  return <Navigate to={target} replace />;
 }

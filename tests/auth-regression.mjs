@@ -389,7 +389,7 @@ test('OAuth callback honors return targets, rejects hostile targets, and retains
   assert.equal(callback.tree.type, 'Navigate'); assert.equal(callback.tree.props.to, '/admin/platform');
   assert.equal(env.sessionStorage.getItem('med26-auth-return'), null);
   const hostile = page('src/pages/AuthCallbackPage.tsx', student, { search: '?next=https://evil.test' });
-  assert.equal(hostile.tree.props.to, '/subjects');
+  assert.equal(hostile.tree.props.to, '/onboarding');
   env.sessionStorage.setItem('med26-auth-return', '/banks/id/study');
   const failed = page('src/pages/AuthCallbackPage.tsx', { ...student, roleError: true }, { env });
   assert.equal(failed.tree.type, 'Notice');
