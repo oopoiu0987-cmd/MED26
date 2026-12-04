@@ -6,10 +6,10 @@ export const inputCls =
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-fg shadow-md shadow-accent/20 hover:brightness-110',
-  secondary: 'border border-border bg-surface text-fg hover:border-accent/60 hover:text-accent',
-  danger: 'border border-red-500/40 bg-red-500/10 text-red-700 hover:bg-red-500/15 dark:text-red-300',
-  ghost: 'text-muted hover:text-fg',
+  primary: 'border border-white/20 bg-accent/90 text-accent-fg shadow-md shadow-accent/20 backdrop-blur-xl hover:brightness-110',
+  secondary: 'border border-border/80 bg-surface/60 text-fg shadow-sm backdrop-blur-xl hover:border-accent/60 hover:bg-surface/80 hover:text-accent',
+  danger: 'border border-red-500/40 bg-red-500/10 text-red-700 shadow-sm backdrop-blur-xl hover:bg-red-500/15 dark:text-red-300',
+  ghost: 'border border-transparent bg-surface/30 text-muted backdrop-blur-xl hover:bg-surface/70 hover:text-fg',
 };
 
 export function ActionButton({
