@@ -9,13 +9,13 @@ test('catalog chooses actual stable Flash/lite models, excludes non-generation, 
   assert.deepEqual(selectModels({ models: [item('gemini-2.5-flash'), item('gemini-3.6-flash'),
     item('gemini-3.6-flash-lite'), item('gemini-4-flash-preview'), item('gemini-5-pro'),
     item('gemini-3.6-flash-preview-image-generation'), item('gemini-6-flash', ['embedContent']), item('../private')] }),
-    [{ name: 'gemini-2.5-flash' }, { name: 'gemini-3.6-flash-lite' }, { name: 'gemini-3.6-flash' }]);
+    [{ name: 'gemini-3.6-flash' }, { name: 'gemini-3.6-flash-lite' }, { name: 'gemini-2.5-flash' }]);
 });
-test('output budget is capped by catalog and thinking is not allowed to consume all 2.5 output tokens', () => {
+test('output budget is capped by catalog without provider-specific thinking fields', () => {
   assert.deepEqual(generationConfig({ name: 'gemini-2.5-flash', outputTokenLimit: 2048 }, 2400),
-    { maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } });
+    { maxOutputTokens: 2048 });
   assert.deepEqual(generationConfig({ name: 'gemini-3.6-flash' }, 2400),
-    { maxOutputTokens: 2400, thinkingConfig: { thinkingLevel: 'minimal' } });
+    { maxOutputTokens: 2400 });
 });
 test('final text excludes thinking, joins split final parts, rejects MAX_TOKENS and empty answers', () => {
   const output = { candidates: [{ finishReason: 'STOP', content: { parts: [
