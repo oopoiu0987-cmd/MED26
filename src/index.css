@@ -18,16 +18,16 @@
 }
 
 :root.dark {
-  --bg: 49 43 32;
-  --surface: 45 60 51;
-  --fg: 246 244 236;
-  --muted: 187 199 187;
-  --border: 76 98 82;
-  --accent: 195 181 157;
-  --accent-fg: 49 43 32;
-  --gold: 218 188 118;
-  --secondary: 142 126 101;
-  --accent-end: 216 200 170;
+  --bg: 36 21 27;
+  --surface: 53 32 39;
+  --fg: 244 239 230;
+  --muted: 201 174 179;
+  --border: 105 65 78;
+  --accent: 150 78 92;
+  --accent-fg: 244 239 230;
+  --gold: 216 189 136;
+  --secondary: 125 63 80;
+  --accent-end: 163 94 108;
   color-scheme: dark;
 }
 
@@ -76,8 +76,8 @@
 .hero-title { font-size: clamp(2rem, 3.3vw, 3.1rem); line-height: 1.7; letter-spacing: -.025em; }
 .brand-logo { display: block; width: 112px; height: auto; }
 .brand-backdrop { overflow: hidden; z-index: 0; }
-  .brand-light { position: absolute; width: 75%; height: 75%; inset-inline-end: -12%; top: -2%; background: radial-gradient(ellipse, #766c6022, transparent 68%); filter: blur(24px); }
-  .brand-watermark { position: absolute; width: 50%; max-width: none; height: auto; inset-inline-end: 0; top: 19%; opacity: .3; filter: drop-shadow(0 1px 0 #c9a86a30) drop-shadow(0 12px 35px #766c601c); }
+  .brand-light { position: absolute; width: 75%; height: 75%; inset-inline-end: -12%; top: -2%; background: radial-gradient(ellipse, #a35e6c22, transparent 68%); filter: blur(24px); }
+  .brand-watermark { position: absolute; width: 50%; max-width: none; height: auto; inset-inline-end: 0; top: 19%; opacity: .3; filter: drop-shadow(0 1px 0 #d8bd8830) drop-shadow(0 12px 35px #a35e6c1c); }
   :root:not(.dark) .brand-watermark { opacity: .46; }
 .brand-space { min-height: 420px; }
 @media (max-width: 1023px) {
