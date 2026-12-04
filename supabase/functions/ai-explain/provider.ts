@@ -22,7 +22,9 @@ export function selectModels(value: unknown): GeminiModel[] {
   });
   return [...new Map(models.map(m => [m.name, m])).values()].sort((a, b) => {
     const unstable = (name: string) => /preview|latest/.test(name) ? 1 : 0;
-    return unstable(a.name) - unstable(b.name) ||
+    const preferred = (name: string) => name === 'gemini-2.5-flash-lite' ? 0 :
+      name === 'gemini-2.5-flash' ? 1 : 2;
+    return preferred(a.name) - preferred(b.name) || unstable(a.name) - unstable(b.name) ||
       Number(b.name.match(/^gemini-([\d.]+)/)?.[1]) - Number(a.name.match(/^gemini-([\d.]+)/)?.[1]) ||
       Number(a.name.includes('-lite')) - Number(b.name.includes('-lite')) || a.name.localeCompare(b.name);
   }).slice(0, 3);
