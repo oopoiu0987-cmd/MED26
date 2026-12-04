@@ -25,7 +25,7 @@ export default function OnboardingPage() {
   return (
     <div className="onboarding-page relative isolate mx-auto max-w-6xl overflow-hidden px-1 py-8 sm:py-14">
       <div className="onboarding-glow" aria-hidden="true" />
-      <img src={`${import.meta.env.BASE_URL}brand/med26-navy.png`} alt="" aria-hidden="true" className="onboarding-watermark" draggable={false} />
+      <img src={`${import.meta.env.BASE_URL}brand/med26-charcoal.png`} alt="" aria-hidden="true" className="onboarding-watermark" draggable={false} />
       <section className="relative z-10 text-center">
         <p className="eyebrow">MED26 · بوابتك التعليمية</p>
         <h1 className="mt-3 text-3xl font-bold leading-relaxed text-fg sm:text-5xl">في أي سنة تدرس؟</h1>

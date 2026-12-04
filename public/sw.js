@@ -1,7 +1,7 @@
 // Cache only the public application shell. Never cache Supabase, OAuth, or user data.
 const BASE = new URL(self.registration.scope);
 const PREFIX = `med26-shell-${encodeURIComponent(BASE.pathname)}-`;
-const CACHE = `${PREFIX}v4`;
+const CACHE = `${PREFIX}v5`;
 const INDEX = new URL("index.html", BASE).href;
 const SHELL = [BASE.href, INDEX, new URL("manifest.webmanifest", BASE).href];
 const MAX_ASSETS = 80;

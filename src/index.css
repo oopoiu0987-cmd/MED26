@@ -2,32 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
-/* MED26 midnight palette: navy, slate blue, champagne gold, and ivory. */
+/* MED26 charcoal palette: smoke, muted petrol, terracotta, and ivory. */
 :root {
-  --bg: 17 28 45;
-  --surface: 29 45 65;
-  --fg: 244 239 230;
-  --muted: 177 191 207;
-  --border: 61 83 109;
-  --accent: 63 94 130;
-  --accent-fg: 244 239 230;
-  --gold: 220 190 132;
-  --secondary: 57 82 110;
-  --accent-end: 101 132 166;
+  --bg: 26 30 34;
+  --surface: 38 45 50;
+  --fg: 241 239 232;
+  --muted: 181 188 188;
+  --border: 72 84 88;
+  --accent: 139 78 66;
+  --accent-fg: 249 242 235;
+  --gold: 205 145 113;
+  --secondary: 69 91 92;
+  --accent-end: 174 103 86;
   color-scheme: dark;
 }
 
 :root.dark {
-  --bg: 17 28 45;
-  --surface: 29 45 65;
-  --fg: 244 239 230;
-  --muted: 177 191 207;
-  --border: 61 83 109;
-  --accent: 63 94 130;
-  --accent-fg: 244 239 230;
-  --gold: 220 190 132;
-  --secondary: 57 82 110;
-  --accent-end: 101 132 166;
+  --bg: 26 30 34;
+  --surface: 38 45 50;
+  --fg: 241 239 232;
+  --muted: 181 188 188;
+  --border: 72 84 88;
+  --accent: 139 78 66;
+  --accent-fg: 249 242 235;
+  --gold: 205 145 113;
+  --secondary: 69 91 92;
+  --accent-end: 174 103 86;
   color-scheme: dark;
 }
 
