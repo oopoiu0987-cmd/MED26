@@ -8,7 +8,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-xl px-2.5 py-2 text-xs font-medium transition sm:px-4 sm:text-sm ${
     isActive ? "bg-accent/10 text-accent" : "text-muted hover:text-fg"
   }`;
-const brandLogo = `${import.meta.env.BASE_URL}brand/med26-nocturne.png`;
+const brandLogo = `${import.meta.env.BASE_URL}brand/med26-sage.png`;
 
 export default function Layout() {
   const { isStaff, ready, user, sessionError, retrySession, roleError, retryRole } = useAuth();

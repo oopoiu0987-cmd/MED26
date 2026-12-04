@@ -2,32 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
-/* MED26 nocturne palette: calm navy, smoky violet, and restrained champagne. */
+/* MED26 sage palette: warm ivory, calm sage, deep olive, and muted gold. */
 :root {
-  --bg: 246 244 240;
+  --bg: 246 244 236;
   --surface: 255 255 255;
-  --fg: 32 36 58;
-  --muted: 118 123 141;
-  --border: 230 227 220;
-  --accent: 113 103 168;
+  --fg: 39 51 43;
+  --muted: 111 123 112;
+  --border: 224 226 213;
+  --accent: 98 117 97;
   --accent-fg: 255 255 255;
-  --gold: 216 189 136;
-  --secondary: 63 46 80;
-  --accent-end: 148 138 197;
+  --gold: 201 168 106;
+  --secondary: 45 64 53;
+  --accent-end: 143 160 137;
   color-scheme: light;
 }
 
 :root.dark {
-  --bg: 38 27 39;
-  --surface: 53 37 53;
-  --fg: 246 244 240;
-  --muted: 199 185 196;
-  --border: 94 64 88;
-  --accent: 177 148 196;
-  --accent-fg: 38 27 39;
-  --gold: 216 189 136;
-  --secondary: 124 82 117;
-  --accent-end: 205 177 218;
+  --bg: 31 43 36;
+  --surface: 45 60 51;
+  --fg: 246 244 236;
+  --muted: 187 199 187;
+  --border: 76 98 82;
+  --accent: 166 190 162;
+  --accent-fg: 31 43 36;
+  --gold: 218 188 118;
+  --secondary: 105 133 108;
+  --accent-end: 193 212 183;
   color-scheme: dark;
 }
 
@@ -76,8 +76,8 @@
 .hero-title { font-size: clamp(2rem, 3.3vw, 3.1rem); line-height: 1.7; letter-spacing: -.025em; }
 .brand-logo { display: block; width: 112px; height: auto; }
 .brand-backdrop { overflow: hidden; z-index: 0; }
-  .brand-light { position: absolute; width: 75%; height: 75%; inset-inline-end: -12%; top: -2%; background: radial-gradient(ellipse, #7167a822, transparent 68%); filter: blur(24px); }
-  .brand-watermark { position: absolute; width: 50%; max-width: none; height: auto; inset-inline-end: 0; top: 19%; opacity: .3; filter: drop-shadow(0 1px 0 #d8bd8830) drop-shadow(0 12px 35px #7167a81c); }
+  .brand-light { position: absolute; width: 75%; height: 75%; inset-inline-end: -12%; top: -2%; background: radial-gradient(ellipse, #6f806e22, transparent 68%); filter: blur(24px); }
+  .brand-watermark { position: absolute; width: 50%; max-width: none; height: auto; inset-inline-end: 0; top: 19%; opacity: .3; filter: drop-shadow(0 1px 0 #c9a86a30) drop-shadow(0 12px 35px #6f806e1c); }
   :root:not(.dark) .brand-watermark { opacity: .46; }
 .brand-space { min-height: 420px; }
 @media (max-width: 1023px) {
