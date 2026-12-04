@@ -1,4 +1,4 @@
-import { answerFeedback, listPublicQuestionsByIds } from './quiz';
+import { supabase } from './supabase';
 import { UserError } from './errors';
 
 export type AiExplainMode = 'explain_correct' | 'why_choices' | 'hint' | 'simplify';
@@ -11,19 +11,33 @@ export interface AiExplainResponse { answer: string }
 export async function explainQuestion(input: {
   questionId: string; mode?: AiExplainMode; followup?: string;
 }): Promise<AiExplainResponse> {
-  const [question] = await listPublicQuestionsByIds([input.questionId]);
-  if (!question) throw new UserError('تعذّر تحميل السؤال.');
-  const feedback = await answerFeedback(input.questionId);
-  const correctChoice = question.choices[feedback.correctIndex] ?? `الخيار ${feedback.correctIndex + 1}`;
-  const original = feedback.explanation.trim();
+  if (!supabase) throw new UserError('الخدمة غير مهيأة.');
+  const { data, error } = await supabase.rpc('get_ai_question_context', { p_question: input.questionId });
+  if (error) {
+    if (error.message === 'answer blocked: exam open') {
+      throw new UserError('لا يمكن عرض الإجابة أثناء امتحان مفتوح. أنهِ الامتحان أولاً.');
+    }
+    throw new UserError('تعذّر تحميل شرح السؤال. حاول مرة أخرى.');
+  }
+  const context = Array.isArray(data) ? data[0] : data;
+  if (!context || typeof context !== 'object') throw new UserError('لا يتوفر شرح لهذا السؤال.');
+  const question = context as { choices?: unknown; correct_index?: unknown; explanation?: unknown };
+  if (!Array.isArray(question.choices) || typeof question.correct_index !== 'number' ||
+    !Number.isInteger(question.correct_index) || question.correct_index < 0 || question.correct_index >= question.choices.length) {
+    throw new UserError('بيانات شرح السؤال غير صالحة.');
+  }
+  const choices = question.choices.filter((choice): choice is string => typeof choice === 'string');
+  const correctIndex = question.correct_index;
+  const correctChoice = choices[correctIndex] ?? `الخيار ${correctIndex + 1}`;
+  const original = typeof question.explanation === 'string' ? question.explanation.trim() : '';
   const lines = [
     `الإجابة الصحيحة: ${correctChoice}`,
     original ? `الشرح المسجل: ${original}` : 'لا يوجد شرح مسجل لهذا السؤال بعد.',
   ];
   if (input.mode === 'why_choices') {
     lines.push('', 'مراجعة الخيارات:');
-    question.choices.forEach((choice, index) => {
-      lines.push(`${choice} — ${index === feedback.correctIndex ? 'هذا هو الخيار الصحيح المسجل.' : 'ليس الخيار الصحيح المسجل لهذا السؤال.'}`);
+    choices.forEach((choice, index) => {
+      lines.push(`${choice} — ${index === correctIndex ? 'هذا هو الخيار الصحيح المسجل.' : 'ليس الخيار الصحيح المسجل لهذا السؤال.'}`);
     });
   }
   if (input.followup?.trim()) lines.push('', `بالنسبة لسؤالك الإضافي: ${input.followup.trim()}`, 'الإجابة مبنية على الشرح المسجل في بنك الأسئلة لتجنب اختلاق معلومة غير موثقة.');
