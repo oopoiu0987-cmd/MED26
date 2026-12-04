@@ -25,6 +25,7 @@ export default function AuthCallbackPage() {
       try {
         sessionStorage.removeItem("med26-auth-return");
         sessionStorage.removeItem("med26-just-signed-out");
+        sessionStorage.removeItem("med26-require-academic-after-login");
       } catch {
         /* Unavailable storage */
       }

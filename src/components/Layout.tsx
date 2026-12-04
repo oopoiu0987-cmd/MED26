@@ -35,6 +35,8 @@ export default function Layout() {
   );
   let justSignedOut = false;
   try { justSignedOut = sessionStorage.getItem("med26-just-signed-out") === "1"; } catch { /* Unavailable storage */ }
+  let requireAcademicAfterLogin = false;
+  try { requireAcademicAfterLogin = sessionStorage.getItem("med26-require-academic-after-login") === "1"; } catch { /* Unavailable storage */ }
   const forceAcademicSetup = Boolean(
     ready && user && !isStaff && routePath === "/" && !justSignedOut,
   );
@@ -43,6 +45,10 @@ export default function Layout() {
   );
   if (!backend.error && fragmentError && routePath !== "/auth/callback") {
     return <Navigate to={`/auth/callback?${fragmentParams.toString()}`} replace />;
+  }
+  if (!backend.error && requireAcademicAfterLogin && ready && user && !isStaff && !isAuthPage && !isChoicePage) {
+    try { sessionStorage.removeItem("med26-require-academic-after-login"); } catch { /* Unavailable storage */ }
+    return <Navigate to="/onboarding" replace />;
   }
   if (!backend.error && forceAcademicSetup) return <Navigate to="/onboarding" replace />;
   if (!backend.error && needsAcademicChoice) return <Navigate to="/onboarding" replace state={{ from: pathname + search }} />;
