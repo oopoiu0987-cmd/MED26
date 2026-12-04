@@ -4,12 +4,12 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 type Variant = 'primary' | 'secondary' | 'ghost';
 
 const base =
-  'inline-flex items-center justify-center gap-2 min-h-12 rounded-xl font-semibold transition duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 min-h-12 rounded-xl font-semibold transition-[transform,box-shadow,background-color,border-color,color] duration-300 ease-out disabled:cursor-not-allowed disabled:opacity-50 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-fg shadow-lg shadow-accent/20 hover:brightness-110 hover:shadow-accent/25',
-  secondary: 'border border-border bg-surface text-fg hover:border-accent/60 hover:text-accent',
-  ghost: 'text-muted hover:text-fg',
+  primary: 'border border-gold/70 bg-gold text-secondary shadow-lg shadow-gold/20 hover:bg-gold/90 hover:shadow-xl hover:shadow-gold/30',
+  secondary: 'border border-border bg-surface text-fg shadow-sm hover:border-accent/60 hover:bg-accent/[0.04] hover:text-accent hover:shadow-md',
+  ghost: 'text-muted hover:bg-accent/[0.06] hover:text-fg',
 };
 
 const sizes = 'px-7 py-3 text-base';
