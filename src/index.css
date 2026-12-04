@@ -4,7 +4,7 @@
 
 /* MED26 sage palette: warm ivory, calm sage, deep olive, and muted gold. */
 :root {
-  --bg: 246 244 236;
+  --bg: 239 234 222;
   --surface: 255 255 255;
   --fg: 39 51 43;
   --muted: 111 123 112;
@@ -18,7 +18,7 @@
 }
 
 :root.dark {
-  --bg: 31 43 36;
+  --bg: 49 43 32;
   --surface: 45 60 51;
   --fg: 246 244 236;
   --muted: 187 199 187;
