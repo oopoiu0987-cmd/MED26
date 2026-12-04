@@ -2,32 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
-/* MED26 mocha palette: deep espresso, bronze, champagne gold, and ivory. */
+/* MED26 midnight palette: navy, slate blue, champagne gold, and ivory. */
 :root {
-  --bg: 31 27 24;
-  --surface: 48 40 35;
+  --bg: 17 28 45;
+  --surface: 29 45 65;
   --fg: 244 239 230;
-  --muted: 198 186 174;
-  --border: 91 75 63;
-  --accent: 163 125 82;
-  --accent-fg: 28 24 20;
+  --muted: 177 191 207;
+  --border: 61 83 109;
+  --accent: 63 94 130;
+  --accent-fg: 244 239 230;
   --gold: 220 190 132;
-  --secondary: 106 80 59;
-  --accent-end: 188 147 95;
+  --secondary: 57 82 110;
+  --accent-end: 101 132 166;
   color-scheme: dark;
 }
 
 :root.dark {
-  --bg: 31 27 24;
-  --surface: 48 40 35;
+  --bg: 17 28 45;
+  --surface: 29 45 65;
   --fg: 244 239 230;
-  --muted: 198 186 174;
-  --border: 91 75 63;
-  --accent: 163 125 82;
-  --accent-fg: 28 24 20;
+  --muted: 177 191 207;
+  --border: 61 83 109;
+  --accent: 63 94 130;
+  --accent-fg: 244 239 230;
   --gold: 220 190 132;
-  --secondary: 106 80 59;
-  --accent-end: 188 147 95;
+  --secondary: 57 82 110;
+  --accent-end: 101 132 166;
   color-scheme: dark;
 }
 
