@@ -33,12 +33,16 @@ export default function Layout() {
   const needsModuleChoice = Boolean(
     requireChoice && academicContext.year && !academicContext.module,
   );
+  const forceAcademicSetup = Boolean(
+    ready && user && !isStaff && routePath === "/",
+  );
   const isQuiz = /\/banks\/[^/]+\/(study|exam|review|deep-dive)$/.test(
     pathname,
   );
   if (!backend.error && fragmentError && routePath !== "/auth/callback") {
     return <Navigate to={`/auth/callback?${fragmentParams.toString()}`} replace />;
   }
+  if (!backend.error && forceAcademicSetup) return <Navigate to="/onboarding" replace />;
   if (!backend.error && needsAcademicChoice) return <Navigate to="/onboarding" replace state={{ from: pathname + search }} />;
   if (!backend.error && needsModuleChoice) return <Navigate to="/modules" replace state={{ from: pathname + search }} />;
   return (

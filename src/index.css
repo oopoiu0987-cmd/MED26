@@ -2,32 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
-/* MED26 taupe palette: warm sand, quiet stone, and muted gold. */
+/* MED26 mocha palette: deep espresso, bronze, champagne gold, and ivory. */
 :root {
-  --bg: 239 234 222;
-  --surface: 255 255 255;
-  --fg: 39 51 43;
-  --muted: 111 123 112;
-  --border: 224 226 213;
-  --accent: 118 108 96;
-  --accent-fg: 255 255 255;
-  --gold: 201 168 106;
-  --secondary: 75 68 59;
-  --accent-end: 151 139 120;
-  color-scheme: light;
+  --bg: 31 27 24;
+  --surface: 48 40 35;
+  --fg: 244 239 230;
+  --muted: 198 186 174;
+  --border: 91 75 63;
+  --accent: 163 125 82;
+  --accent-fg: 28 24 20;
+  --gold: 220 190 132;
+  --secondary: 106 80 59;
+  --accent-end: 188 147 95;
+  color-scheme: dark;
 }
 
 :root.dark {
-  --bg: 36 21 27;
-  --surface: 53 32 39;
+  --bg: 31 27 24;
+  --surface: 48 40 35;
   --fg: 244 239 230;
-  --muted: 201 174 179;
-  --border: 105 65 78;
-  --accent: 150 78 92;
-  --accent-fg: 244 239 230;
-  --gold: 216 189 136;
-  --secondary: 125 63 80;
-  --accent-end: 163 94 108;
+  --muted: 198 186 174;
+  --border: 91 75 63;
+  --accent: 163 125 82;
+  --accent-fg: 28 24 20;
+  --gold: 220 190 132;
+  --secondary: 106 80 59;
+  --accent-end: 188 147 95;
   color-scheme: dark;
 }
 
