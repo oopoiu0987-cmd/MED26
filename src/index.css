@@ -18,16 +18,16 @@
 }
 
 :root.dark {
-  --bg: 30 24 42;
-  --surface: 44 34 58;
+  --bg: 38 27 39;
+  --surface: 53 37 53;
   --fg: 246 244 240;
-  --muted: 190 194 208;
-  --border: 76 61 91;
-  --accent: 148 138 197;
-  --accent-fg: 17 25 47;
+  --muted: 199 185 196;
+  --border: 94 64 88;
+  --accent: 177 148 196;
+  --accent-fg: 38 27 39;
   --gold: 216 189 136;
-  --secondary: 113 103 168;
-  --accent-end: 183 171 220;
+  --secondary: 124 82 117;
+  --accent-end: 205 177 218;
   color-scheme: dark;
 }
 
