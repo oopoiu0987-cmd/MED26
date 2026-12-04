@@ -9,7 +9,7 @@ test('catalog chooses actual stable Flash/lite models, excludes non-generation, 
   assert.deepEqual(selectModels({ models: [item('gemini-2.5-flash'), item('gemini-3.6-flash'),
     item('gemini-3.6-flash-lite'), item('gemini-4-flash-preview'), item('gemini-5-pro'),
     item('gemini-3.6-flash-preview-image-generation'), item('gemini-6-flash', ['embedContent']), item('../private')] }),
-    [{ name: 'gemini-3.6-flash-lite' }, { name: 'gemini-3.6-flash' }, { name: 'gemini-2.5-flash' }]);
+    [{ name: 'gemini-2.5-flash' }, { name: 'gemini-3.6-flash-lite' }, { name: 'gemini-3.6-flash' }]);
 });
 test('output budget is capped by catalog and thinking is not allowed to consume all 2.5 output tokens', () => {
   assert.deepEqual(generationConfig({ name: 'gemini-2.5-flash', outputTokenLimit: 2048 }, 2400),

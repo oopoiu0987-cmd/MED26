@@ -22,7 +22,11 @@ export function selectModels(value: unknown): GeminiModel[] {
   });
   return [...new Map(models.map(m => [m.name, m])).values()].sort((a, b) => {
     const unstable = (name: string) => /preview|latest/.test(name) ? 1 : 0;
-    return unstable(a.name) - unstable(b.name) ||
+    // The catalog can expose newer Flash models before the API accepts the
+    // thinking configuration used by this function. Prefer stable 2.5 Flash.
+    const stable = (name: string) => name === 'gemini-2.5-flash' ? 0 :
+      name === 'gemini-2.5-flash-lite' ? 1 : 2;
+    return stable(a.name) - stable(b.name) || unstable(a.name) - unstable(b.name) ||
       Number(b.name.match(/^gemini-([\d.]+)/)?.[1]) - Number(a.name.match(/^gemini-([\d.]+)/)?.[1]) ||
       Number(b.name.includes('-lite')) - Number(a.name.includes('-lite')) || a.name.localeCompare(b.name);
   }).slice(0, 3);
