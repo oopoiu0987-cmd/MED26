@@ -4,15 +4,21 @@
   "description": "منصة MED26 للمواد والتدريبات الطبية",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/MED26/#/dashboard",
-  "scope": "/MED26/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0c0a14",
   "theme_color": "#654DBA",
   "icons": [
     {
-      "src": "/MED26/brand/med26-purple.png",
-      "sizes": "1850x850",
+      "src": "brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "brand/icon-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }

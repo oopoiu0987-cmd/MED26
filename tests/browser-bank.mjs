@@ -1,8 +1,8 @@
 // Authenticated dashboard integration with fake Supabase HTTP responses.
-import { chromium } from '../work/tools/node_modules/playwright/index.mjs';
+import { chromium, APP_BASE } from './playwright-runtime.mjs';
 import assert from 'node:assert/strict';
 const browser = await chromium.launch({
-  executablePath: '/usr/bin/chromium',
+  executablePath: process.env.MED26_CHROMIUM || '/usr/bin/chromium',
   headless: true,
   args: ['--no-sandbox'],
 });
@@ -36,6 +36,7 @@ try {
       },
       { user },
     );
+    await page.route('https://**/*', (route) => route.abort());
     await page.route('http://127.0.0.1:54321/**', async (route) => {
       const path = new URL(route.request().url()).pathname;
       const rows = {
@@ -58,7 +59,7 @@ try {
       };
       await route.fulfill({ json: rows[path] ?? {} });
     });
-    await page.goto(`http://localhost:5174/admin/banks/${bank}`);
+    await page.goto(`${APP_BASE}/admin/banks/${bank}`);
     if (role === 'student') {
       await page.getByText('غير مصرح', { exact: true }).waitFor();
       assert.equal(await page.getByRole('button', { name: 'الاستيراد الذكي بالذكاء الاصطناعي' }).count(), 0);

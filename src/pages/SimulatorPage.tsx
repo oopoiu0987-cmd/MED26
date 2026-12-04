@@ -17,6 +17,12 @@ import { useAsync } from "../lib/useAsync";
 
 export default function SimulatorPage() {
   const { user, ready } = useAuth();
+  if (!ready) return <LoadingBlock />;
+  return <SimulatorWorkspace key={user?.id ?? "guest"} />;
+}
+
+function SimulatorWorkspace() {
+  const { user, ready } = useAuth();
   const [abandon, setAbandon] = useState(false);
   const action = useAction();
   const navigate = useNavigate();
@@ -26,6 +32,8 @@ export default function SimulatorPage() {
     const { data, error } = await platformClient()
       .from("quiz_attempts")
       .select("id,bank_id,total")
+      .eq("user_id", user.id)
+      .eq("mode", "exam")
       .eq("status", "in_progress")
       .order("started_at", { ascending: false })
       .limit(1)
@@ -58,7 +66,7 @@ export default function SimulatorPage() {
         title="محاكي الامتحان"
         description="صمّم امتحانك من المواد والمحاضرات المنشورة. التصحيح يظهر بعد التسليم، وتُحفظ جلسات حسابك تلقائياً."
       />
-      {(catalog.loading || !ready) && <LoadingBlock />}
+      {(catalog.loading || open.loading || !ready) && <LoadingBlock />}
       {(catalog.error || open.error) && (
         <Notice tone="error">
           تعذّر تحميل إعدادات الامتحان.{" "}
@@ -117,9 +125,15 @@ export default function SimulatorPage() {
       {banks.length > 0 && (
         <form
           className="glass-panel max-w-3xl space-y-6 rounded-3xl p-6 sm:p-8"
+          noValidate={Boolean(open.data)}
           onSubmit={(e) => {
             e.preventDefault();
-            if (!chosen.length) return;
+            if (open.loading || open.error || catalog.loading || catalog.error) return;
+            if (open.data) {
+              navigate(`/banks/${open.data.bank_id}/exam`);
+              return;
+            }
+            if (!chosen.length || chosen.length > 100 || !available || !Number.isInteger(count) || count < 1 || count > 200 || (timed && (!Number.isInteger(minutes) || minutes < 1 || minutes > 240))) return;
             const query = new URLSearchParams({
               banks: chosen.map((b) => b.id).join(","),
               count: String(Math.min(count, available)),
@@ -165,12 +179,12 @@ export default function SimulatorPage() {
                     })
                   }
                 />
-                <span className="text-sm">{title}</span>
+<span className="text-sm">{title} <span className="text-xs text-muted">· {banks.find((bank) => bank.lesson_id === id)?.subject_title}</span></span>
               </label>
             ))}
           </fieldset>
           <p className="text-sm text-muted">
-            {selected.size} محاضرة مختارة · {available} سؤالاً متاحاً
+            {new Set(chosen.map((bank) => bank.lesson_id)).size} محاضرة مختارة · {available} سؤالاً متاحاً
           </p>
           <label className="block space-y-2 text-sm">
             <span>عدد الأسئلة (حتى ٢٠٠)</span>
@@ -219,10 +233,11 @@ export default function SimulatorPage() {
               وضع الضيف يُحفظ في هذا المتصفح فقط، ولا يدخل في إحصاءات الحساب.
             </p>
           )}
+          {open.data && <p className="text-sm text-muted">توجد جلسة محفوظة؛ زر الاستئناف يفتحها بإعداداتها الأصلية. اتركها أولًا لتطبيق إعدادات امتحان جديد.</p>}
           <ActionButton
             type="submit"
             variant="primary"
-            disabled={!available || chosen.length > 100}
+            disabled={catalog.loading || open.loading || Boolean(catalog.error || open.error) || (!open.data && (!available || chosen.length > 100))}
           >
             {open.data ? "استئناف الجلسة المحفوظة" : "بدء الامتحان"}
           </ActionButton>

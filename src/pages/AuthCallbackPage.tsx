@@ -5,8 +5,14 @@ import { safeReturnPath } from "../lib/deployment";
 import { LoadingBlock, Notice } from "../components/admin/ui";
 
 export default function AuthCallbackPage() {
-  const { ready, user } = useAuth();
+  const { ready, user, sessionError, retrySession, roleError, retryRole } = useAuth();
   const [params] = useSearchParams();
+  // PKCE error parameters may precede the HashRouter fragment on GitHub Pages.
+  const outerParams = new URLSearchParams(window.location.search);
+  const fragmentParams = new URLSearchParams(window.location.hash.slice(1));
+  const oauthError = ["error", "error_code", "error_description"].some((key) =>
+    params.has(key) || outerParams.has(key) || fragmentParams.has(key),
+  );
   const [stored] = useState(() => {
     try {
       return sessionStorage.getItem("med26-auth-return");
@@ -15,19 +21,27 @@ export default function AuthCallbackPage() {
     }
   });
   useEffect(() => {
-    if (ready && user) {
+    if (ready && user && !roleError && !oauthError) {
       try {
         sessionStorage.removeItem("med26-auth-return");
       } catch {
         /* Unavailable storage */
       }
     }
-  }, [ready, user]);
-  if (params.has("error") || window.location.hash.includes("error="))
+  }, [ready, user, roleError, oauthError]);
+  if (oauthError)
     return (
       <Notice tone="error">
-        تعذّر تسجيل الدخول. تحقق من رابط العودة في إعدادات المشروع التجريبي.{" "}
+        تعذّر تسجيل الدخول أو تم إلغاؤه. حاول مرة أخرى، وتحقق من إعداد رابط العودة إذا استمر الخطأ.{" "}
         <Link to="/entry">إعادة المحاولة</Link>
+      </Notice>
+    );
+  if (sessionError)
+    return (
+      <Notice tone="error">
+        تعذّر التحقق من جلسة تسجيل الدخول. تحقق من الاتصال ثم أعد المحاولة.{" "}
+        <button type="button" className="underline" onClick={retrySession}>إعادة المحاولة</button>{" "}
+        <Link to="/entry">العودة إلى تسجيل الدخول</Link>
       </Notice>
     );
   if (!ready) return <LoadingBlock label="جارٍ التحقق من تسجيل الدخول…" />;
@@ -38,5 +52,15 @@ export default function AuthCallbackPage() {
         <Link to="/entry">العودة إلى تسجيل الدخول</Link>
       </Notice>
     );
-  return <Navigate to="/onboarding" replace state={{ from: safeReturnPath(params.get("next") ?? stored) }} />;
+  if (roleError)
+    return (
+      <Notice tone="error">
+        تعذّر التحقق من صلاحيات الحساب.{" "}
+        <button type="button" className="underline" onClick={retryRole}>إعادة المحاولة</button>{" "}
+        <Link to="/entry">العودة إلى تسجيل الدخول</Link>
+      </Notice>
+    );
+  // Layout applies academic setup only when needed. Staff and returning students
+  // should not be forced to overwrite their choices on every Google sign-in.
+  return <Navigate to={safeReturnPath(params.get("next") ?? outerParams.get("next") ?? stored)} replace />;
 }

@@ -22,6 +22,7 @@ import {
 import { useAuth } from "../../lib/auth";
 import { useAction } from "../../lib/useAction";
 import { useAsync } from "../../lib/useAsync";
+import { activityLink, csvCell } from "../../lib/adminRules";
 
 type Report = {
   questions?: { bank_id: string; body: string };
@@ -82,6 +83,7 @@ const activityEntityLabel = (entity: string) => ({
   flashcards: 'بطاقة تعليمية',
   question_media: 'ملف سؤال',
   question_details: 'تفاصيل سؤال',
+  quiz_attempts: 'اختبار',
 }[entity] ?? entity);
 
 const severityLabel = (severity: string) =>
@@ -168,8 +170,9 @@ function Reports() {
           <p dir="ltr" className="break-all text-xs text-muted">
             Question: {r.question_id}
           </p>
+          {r.questions?.bank_id && <Link className="inline-block text-sm text-accent" to={`/admin/banks/${r.questions.bank_id}`}>فتح البنك والسؤال</Link>}
           <ActionButton size="sm" onClick={() => {
-            setEdit({ ...r });
+            setEdit({ ...r, resolution: r.resolution ?? "" });
             void rpc('record_admin_activity', {
               p_action: 'view',
               p_entity: 'question_reports',
@@ -637,8 +640,13 @@ function ContentSearch() {
 export default function PlatformAdmin() {
   const { role } = useAuth();
   const canViewLog = role === "owner";
-  const [searchParams] = useSearchParams();
-  const [tab, setTab] = useState(searchParams.get("tab") === "log" && canViewLog ? "log" : "reports");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab") ?? "reports";
+  const tab = ["reports", "decks", "content", ...(canViewLog ? ["log"] : [])].includes(requestedTab) ? requestedTab : "reports";
+  const setTab = (next: string) => setSearchParams({ tab: next });
+  const [cursorHistory, setCursorHistory] = useState<number[]>([]);
+  const beforeId = cursorHistory.length ? cursorHistory[cursorHistory.length - 1] : null;
+  const [committedSearch, setCommittedSearch] = useState("");
   const [logSearch, setLogSearch] = useState("");
   const [logAction, setLogAction] = useState("all");
   const [logSeverity, setLogSeverity] = useState("all");
@@ -646,25 +654,14 @@ export default function PlatformAdmin() {
   const [selectedLog, setSelectedLog] = useState<Log | null>(null);
   const log = useAsync(async () => {
     if (tab !== "log" || !canViewLog) return [];
-    return rpc<Log[]>("list_owner_activity", { p_limit: 100 });
-  }, `${tab}:${canViewLog}`);
-  const filteredLogs = useMemo(() => {
-    const query = logSearch.trim().toLowerCase();
-    return (log.data ?? []).filter((item) => {
-      const matchesSearch = !query || [
-        item.actor_name,
-        item.actor_email,
-        item.action,
-        item.entity,
-        item.entity_label,
-        item.entity_id,
-      ].some((value) => String(value ?? "").toLowerCase().includes(query));
-      return matchesSearch &&
-        (logAction === "all" || item.action === logAction) &&
-        (logSeverity === "all" || item.severity === logSeverity) &&
-        (logEntity === "all" || item.entity === logEntity);
+    return rpc<Log[]>("list_owner_activity", {
+      p_limit: 100, p_before_id: beforeId, p_search: committedSearch || null,
+      p_action: logAction === "all" ? null : logAction,
+      p_entity: logEntity === "all" ? null : logEntity,
+      p_severity: logSeverity === "all" ? null : logSeverity,
     });
-  }, [log.data, logAction, logEntity, logSearch, logSeverity]);
+  }, JSON.stringify([tab, canViewLog, beforeId, committedSearch, logAction, logEntity, logSeverity]));
+  const filteredLogs = log.data ?? [];
   const logSummary = useMemo(() => ({
     total: filteredLogs.length,
     high: filteredLogs.filter((item) => item.severity === "high").length,
@@ -672,7 +669,7 @@ export default function PlatformAdmin() {
     deletes: filteredLogs.filter((item) => item.action === "delete").length,
   }), [filteredLogs]);
   const exportLog = () => {
-    const escape = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const escape = csvCell;
     const rows = [
       ["الوقت", "الفاعل", "النوع", "العملية", "العنصر", "اسم العنصر", "الخطورة", "المعرّف"],
       ...filteredLogs.map((item) => [
@@ -691,8 +688,10 @@ export default function PlatformAdmin() {
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = `med26-admin-activity-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.append(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
   };
   const stats = useAsync(
     () => rpc<Record<string, number>>("staff_overview"),
@@ -753,7 +752,7 @@ export default function PlatformAdmin() {
           )}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              ["كل النتائج", logSummary.total],
+              ["نتائج الصفحة", logSummary.total],
               ["عمليات حساسة", logSummary.high],
               ["تعديلات ونشر", logSummary.changes],
               ["عمليات حذف", logSummary.deletes],
@@ -765,24 +764,26 @@ export default function PlatformAdmin() {
             ))}
           </div>
           <div className="glass-panel grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-4">
-            <input className={inputCls} placeholder="ابحث باسم الطالب أو الإداري أو العنصر" value={logSearch} onChange={(event) => setLogSearch(event.target.value)} />
-            <select className={inputCls} value={logAction} onChange={(event) => setLogAction(event.target.value)}>
+            <input className={inputCls} placeholder="ابحث باسم الطالب أو الإداري أو العنصر" value={logSearch} maxLength={200} onChange={(event) => setLogSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { setCommittedSearch(logSearch.trim()); setCursorHistory([]); } }} />
+            <select className={inputCls} value={logAction} onChange={(event) => { setLogAction(event.target.value); setCursorHistory([]); }}>
               <option value="all">كل العمليات</option>
-              {[...new Set((log.data ?? []).map((item) => item.action))].map((action) => <option key={action} value={action}>{activityActionLabel(action)}</option>)}
+              {[...new Set(["insert", "update", "delete", "publish", "unpublish", "archive", "restore", "view", "role:admin", "role:student", "import:replace", "import:append", "start", "answer", "finish", "bookmark_add", "bookmark_remove", ...(log.data ?? []).map((item) => item.action)])].map((action) => <option key={action} value={action}>{activityActionLabel(action)}</option>)}
             </select>
-            <select className={inputCls} value={logEntity} onChange={(event) => setLogEntity(event.target.value)}>
+            <select className={inputCls} value={logEntity} onChange={(event) => { setLogEntity(event.target.value); setCursorHistory([]); }}>
               <option value="all">كل العناصر</option>
-              {[...new Set((log.data ?? []).map((item) => item.entity))].map((entity) => <option key={entity} value={entity}>{activityEntityLabel(entity)}</option>)}
+              {[...new Set(["subjects", "lessons", "question_banks", "questions", "profiles", "question_reports", "chat_channels", "chat_channel_members", "chat_messages", "flashcard_decks", "flashcards", "question_media", "question_details", "quiz_attempts", ...(log.data ?? []).map((item) => item.entity)])].map((entity) => <option key={entity} value={entity}>{activityEntityLabel(entity)}</option>)}
             </select>
-            <select className={inputCls} value={logSeverity} onChange={(event) => setLogSeverity(event.target.value)}>
+            <select className={inputCls} value={logSeverity} onChange={(event) => { setLogSeverity(event.target.value); setCursorHistory([]); }}>
               <option value="all">كل مستويات الخطورة</option>
               <option value="high">حساس</option>
               <option value="medium">متوسط</option>
               <option value="low">اعتيادي</option>
             </select>
             <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
-              <ActionButton size="sm" onClick={exportLog} disabled={!filteredLogs.length}>تصدير النتائج CSV</ActionButton>
-              <ActionButton size="sm" variant="secondary" onClick={() => { setLogSearch(""); setLogAction("all"); setLogEntity("all"); setLogSeverity("all"); }}>مسح الفلاتر</ActionButton>
+              <ActionButton size="sm" onClick={() => { setCommittedSearch(logSearch.trim()); setCursorHistory([]); }}>بحث في كامل السجل</ActionButton>
+              <ActionButton size="sm" onClick={exportLog} disabled={!filteredLogs.length || log.loading}>تصدير الصفحة CSV</ActionButton>
+              <ActionButton size="sm" variant="secondary" disabled={log.loading} onClick={log.reload}>تحديث الصفحة</ActionButton>
+              <ActionButton size="sm" variant="secondary" onClick={() => { setLogSearch(""); setCommittedSearch(""); setCursorHistory([]); setLogAction("all"); setLogEntity("all"); setLogSeverity("all"); }}>مسح الفلاتر</ActionButton>
             </div>
           </div>
           {!log.loading && !filteredLogs.length && <EmptyState title="لا توجد نتائج" description="غيّر البحث أو الفلاتر لعرض فعاليات أخرى." />}
@@ -805,11 +806,15 @@ export default function PlatformAdmin() {
               <p className="text-xs text-muted">
                 {new Date(l.created_at).toLocaleString("ar")}
               </p>
-              <ActionButton size="sm" variant="secondary" onClick={() => setSelectedLog(l)}>عرض التفاصيل</ActionButton>
+              <div className="flex flex-wrap items-center gap-3"><ActionButton size="sm" variant="secondary" onClick={() => setSelectedLog(l)}>عرض التفاصيل</ActionButton>{activityLink(l) && <Link className="text-accent underline" to={activityLink(l)!}>فتح العنصر المرتبط</Link>}</div>
             </article>
           ))}
+          <div className="flex flex-wrap gap-3">
+            <ActionButton disabled={log.loading || !cursorHistory.length} onClick={() => setCursorHistory((current) => current.slice(0, -1))}>الصفحة الأحدث</ActionButton>
+            <ActionButton disabled={log.loading || filteredLogs.length < 100} onClick={() => { const last = filteredLogs[filteredLogs.length - 1]; if (last) setCursorHistory((current) => [...current, last.id]); }}>الصفحة الأقدم</ActionButton>
+          </div>
           <p className="text-xs text-muted">
-            أحدث ١٠٠ فعالية. هذا المركز ومعلوماته وتصديره متاح للمالك فقط، ويشمل نشاط الطلاب والإداريين: بدء وحل الاختبارات، الإجابات، الإشارات المرجعية، والإضافات والتعديلات والحذف والنشر.
+            تُعرض ١٠٠ فعالية في الصفحة؛ التصفح والبحث يشملان كامل السجل المحفوظ. التصدير خاص بالصفحة الحالية. هذا المركز ومعلوماته وتصديره متاح للمالك فقط، ويشمل نشاط الطلاب والإداريين: بدء وحل الاختبارات، الإجابات، الإشارات المرجعية، والإضافات والتعديلات والحذف والنشر.
           </p>
           {selectedLog && (
             <Modal title="تفاصيل الفعالية" onClose={() => setSelectedLog(null)}>
@@ -819,6 +824,7 @@ export default function PlatformAdmin() {
                 <p><strong>العنصر:</strong> {activityEntityLabel(selectedLog.entity)}{selectedLog.entity_label ? ` · ${selectedLog.entity_label}` : ""}</p>
                 <p><strong>الوقت:</strong> {new Date(selectedLog.created_at).toLocaleString("ar")}</p>
                 <p dir="ltr" className="break-all text-xs text-muted"><strong>المعرّف:</strong> {selectedLog.entity_id || "—"}</p>
+                {activityLink(selectedLog) && <Link className="inline-block text-accent underline" to={activityLink(selectedLog)!}>فتح العنصر المرتبط</Link>}
                 {selectedLog.details && <pre dir="ltr" className="max-h-64 overflow-auto rounded-xl bg-black/20 p-3 text-xs">{JSON.stringify(selectedLog.details, null, 2)}</pre>}
               </div>
             </Modal>

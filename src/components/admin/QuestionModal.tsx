@@ -52,6 +52,8 @@ export default function QuestionModal({ initial, onSave, onClose }: Props) {
           <textarea
             id={`${id}-body`}
             className={`${inputCls} min-h-28 resize-y`}
+            disabled={busy}
+            dir="auto"
             maxLength={IMPORT_LIMITS.bodyMax}
             value={body}
             onChange={(e) => setBody(e.target.value)}
@@ -59,7 +61,7 @@ export default function QuestionModal({ initial, onSave, onClose }: Props) {
           />
         </Field>
 
-        <fieldset className="space-y-3">
+        <fieldset className="space-y-3" disabled={busy}>
           <legend className="mb-2 text-sm font-medium">
             الخيارات — حدّد الإجابة الصحيحة
           </legend>
@@ -76,6 +78,7 @@ export default function QuestionModal({ initial, onSave, onClose }: Props) {
               <input
                 className={inputCls}
                 value={choice}
+                dir="auto"
                 maxLength={IMPORT_LIMITS.choiceTextMax}
                 placeholder={`الخيار ${i + 1}`}
                 aria-label={`نص الخيار ${i + 1}`}
@@ -106,6 +109,8 @@ export default function QuestionModal({ initial, onSave, onClose }: Props) {
           <textarea
             id={`${id}-exp`}
             className={`${inputCls} min-h-20 resize-y`}
+            disabled={busy}
+            dir="auto"
             maxLength={IMPORT_LIMITS.explanationMax}
             value={explanation}
             onChange={(e) => setExplanation(e.target.value)}

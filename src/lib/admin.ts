@@ -7,6 +7,8 @@ import { buildPdfPath, PDF_BUCKET, validatePdf } from './pdfRules';
 import type { DraftQuestion } from './questionImport';
 import { moveId, type Direction } from './ordering';
 import { UserError } from './errors';
+import { collectPages } from './adminRules';
+import { throwPlatformError } from './platformErrors';
 
 export interface TitleValues {
   title: string;
@@ -62,6 +64,8 @@ export interface AdminProfile {
 export interface WriteResult {
   /** Storage paths that could not be removed. They are unreferenced and can be cleaned up later. */
   orphanedPdfs: string[];
+  /** Unreferenced question images whose storage cleanup failed. */
+  orphanedImages?: string[];
 }
 
 type Table = 'subjects' | 'lessons' | 'question_banks' | 'questions';
@@ -96,23 +100,46 @@ async function deleteRow(table: Table, id: string): Promise<void> {
   assertChanged(data, error);
 }
 
-/** Removes storage objects. Returns the paths that failed, instead of throwing. */
-export async function removePdfs(paths: string[]): Promise<string[]> {
+/** Storage cleanup is best-effort after a confirmed DB deletion. */
+async function removeFiles(bucket: string, paths: string[]): Promise<string[]> {
   const unique = [...new Set(paths.filter(Boolean))];
-  if (unique.length === 0) return [];
-  const { error } = await client().storage.from(PDF_BUCKET).remove(unique);
-  return error ? unique : [];
+  const failed: string[] = [];
+  for (let at = 0; at < unique.length; at += 100) {
+    const batch = unique.slice(at, at + 100);
+    try {
+      const { error } = await client().storage.from(bucket).remove(batch);
+      if (error) failed.push(...batch);
+    } catch { failed.push(...batch); }
+  }
+  return failed;
+}
+export async function removePdfs(paths: string[]): Promise<string[]> { return removeFiles(PDF_BUCKET, paths); }
+
+async function deletionAssets(scope: 'subject' | 'lesson' | 'bank', id: string): Promise<{ pdfs: string[]; images: string[] }> {
+  const banks = await collectPages((from, to) => {
+    let query = client().from('question_banks').select(scope === 'subject' ? 'id,pdf_path,lessons!inner(subject_id)' : 'id,pdf_path');
+    query = scope === 'subject' ? query.eq('lessons.subject_id', id) : query.eq(scope === 'lesson' ? 'lesson_id' : 'id', id);
+    return query.order('id').range(from, to);
+  }) as unknown as { id: string; pdf_path: string | null }[];
+  const images: string[] = [];
+  for (let at = 0; at < banks.length; at += 100) {
+    const ids = banks.slice(at, at + 100).map((bank) => bank.id);
+    const rows = await collectPages((from, to) => client().from('question_media')
+      .select('path,questions!inner(bank_id)').in('questions.bank_id', ids).order('id').range(from, to));
+    images.push(...rows.map((row) => row.path as string));
+  }
+  return { pdfs: banks.flatMap((bank) => bank.pdf_path ? [bank.pdf_path] : []), images };
+}
+async function cleanupDeletedAssets(assets: { pdfs: string[]; images: string[] }): Promise<WriteResult> {
+  const [orphanedPdfs, orphanedImages] = await Promise.all([removePdfs(assets.pdfs), removeFiles('question-images', assets.images)]);
+  return { orphanedPdfs, orphanedImages };
 }
 
-const pdfPathsOf = (banks: { pdf_path: string | null }[] | null | undefined): string[] =>
-  (banks ?? []).map((b) => b.pdf_path).filter((p): p is string => Boolean(p));
-
-/** Writes sort order for a list in the given id order. */
+/** The server validates a complete sibling scope and commits the order atomically. */
 async function saveOrder(table: Table, column: 'sort_order' | 'position', orderedIds: string[]): Promise<void> {
-  const results = await Promise.all(
-    orderedIds.map((id, index) => client().from(table).update({ [column]: index }).eq('id', id).select('id')),
-  );
-  for (const r of results) assertChanged(r.data, r.error);
+  if (column !== (table === 'questions' ? 'position' : 'sort_order')) throw new UserError('عمود ترتيب غير صالح.');
+  const { error } = await client().rpc('staff_reorder_content', { p_table: table, p_ids: orderedIds });
+  if (error) throwPlatformError(error);
 }
 
 /** Moves one item up or down by swapping it with its neighbour in the currently displayed order. */
@@ -122,10 +149,15 @@ export async function moveItem(
   displayedIds: string[],
   index: number,
   direction: Direction,
+  subsetIds?: string[],
 ): Promise<void> {
-  const next = moveId(displayedIds, index, direction);
+  const next = moveId(subsetIds ?? displayedIds, index, direction);
   if (!next) return;
-  await saveOrder(table, column, next);
+  if (!subsetIds) { await saveOrder(table, column, next); return; }
+  const subset = new Set(subsetIds);
+  if (subset.size !== subsetIds.length || subsetIds.some((id) => !displayedIds.includes(id))) throw new UserError('قائمة الترتيب تغيّرت. أعد تحميلها.');
+  let at = 0;
+  await saveOrder(table, column, displayedIds.map((id) => subset.has(id) ? next[at++] : id));
 }
 
 // ---------- Subjects ----------
@@ -147,13 +179,10 @@ const toSubject = (r: SubjectRow): AdminSubject => ({
 });
 
 export async function listAdminSubjects(): Promise<AdminSubject[]> {
-  const { data, error } = await client()
-    .from('subjects')
-    .select('id, title, description, sort_order, is_published')
-    .order('sort_order')
-    .order('title');
-  if (error) throw error;
-  return ((data ?? []) as SubjectRow[]).map(toSubject);
+  const data = await collectPages((from, to) => client()
+    .from('subjects').select('id, title, description, sort_order, is_published')
+    .order('sort_order').order('title').order('id').range(from, to));
+  return (data as SubjectRow[]).map(toSubject);
 }
 
 export async function createSubject(v: TitleValues): Promise<void> {
@@ -173,17 +202,9 @@ export async function setSubjectPublished(id: string, published: boolean): Promi
 }
 
 export async function deleteSubject(id: string): Promise<WriteResult> {
-  const { data, error } = await client()
-    .from('subjects')
-    .select('lessons(question_banks(pdf_path))')
-    .eq('id', id)
-    .maybeSingle();
-  if (error) throw error;
-  const lessons = (data as { lessons: { question_banks: { pdf_path: string | null }[] }[] } | null)?.lessons ?? [];
-  const paths = lessons.flatMap((l) => pdfPathsOf(l.question_banks));
-
+  const assets = await deletionAssets('subject', id);
   await deleteRow('subjects', id);
-  return { orphanedPdfs: await removePdfs(paths) };
+  return cleanupDeletedAssets(assets);
 }
 
 // ---------- Lessons ----------
@@ -198,13 +219,9 @@ interface LessonRow {
 }
 
 export async function listAdminLessons(subjectId: string): Promise<AdminLesson[]> {
-  const { data, error } = await client()
-    .from('lessons')
-    .select('id, subject_id, title, sort_order, is_published, question_banks(count)')
-    .eq('subject_id', subjectId)
-    .order('sort_order')
-    .order('title');
-  if (error) throw error;
+  const data = await collectPages((from, to) => client()
+    .from('lessons').select('id, subject_id, title, sort_order, is_published, question_banks(count)')
+    .eq('subject_id', subjectId).order('sort_order').order('title').order('id').range(from, to));
   return ((data ?? []) as LessonRow[]).map((r) => ({
     id: r.id,
     subjectId: r.subject_id,
@@ -232,16 +249,9 @@ export async function setLessonPublished(id: string, published: boolean): Promis
 }
 
 export async function deleteLesson(id: string): Promise<WriteResult> {
-  const { data, error } = await client()
-    .from('lessons')
-    .select('question_banks(pdf_path)')
-    .eq('id', id)
-    .maybeSingle();
-  if (error) throw error;
-  const paths = pdfPathsOf((data as { question_banks: { pdf_path: string | null }[] } | null)?.question_banks);
-
+  const assets = await deletionAssets('lesson', id);
   await deleteRow('lessons', id);
-  return { orphanedPdfs: await removePdfs(paths) };
+  return cleanupDeletedAssets(assets);
 }
 
 // ---------- Question banks ----------
@@ -271,14 +281,10 @@ const toBank = (r: BankRow): AdminBank => ({
 const BANK_COLUMNS = 'id, lesson_id, title, description, sort_order, is_published, pdf_path, question_count';
 
 export async function listAdminBanks(lessonId: string): Promise<AdminBank[]> {
-  const { data, error } = await client()
-    .from('question_banks')
-    .select(BANK_COLUMNS)
-    .eq('lesson_id', lessonId)
-    .order('sort_order')
-    .order('title');
-  if (error) throw error;
-  return ((data ?? []) as BankRow[]).map(toBank);
+  const data = await collectPages((from, to) => client()
+    .from('question_banks').select(BANK_COLUMNS).eq('lesson_id', lessonId)
+    .order('sort_order').order('title').order('id').range(from, to));
+  return (data as unknown as BankRow[]).map(toBank);
 }
 
 export async function getAdminBank(id: string): Promise<AdminBank | null> {
@@ -312,12 +318,9 @@ export async function setBankPublished(id: string, published: boolean): Promise<
 }
 
 export async function deleteBank(id: string): Promise<WriteResult> {
-  const { data, error } = await client().from('question_banks').select('pdf_path').eq('id', id).maybeSingle();
-  if (error) throw error;
-  const path = (data as { pdf_path: string | null } | null)?.pdf_path;
-
+  const assets = await deletionAssets('bank', id);
   await deleteRow('question_banks', id);
-  return { orphanedPdfs: await removePdfs(path ? [path] : []) };
+  return cleanupDeletedAssets(assets);
 }
 
 /**
@@ -418,12 +421,11 @@ export async function updateQuestion(id: string, bankId: string, d: DraftQuestio
 }
 
 /**
- * Deletes a question. Student progress and bookmarks on it are removed too (ON DELETE CASCADE),
- * so the UI asks for confirmation first.
+ * Archives a question, preserving student progress and bookmarks for later restoration.
  */
 export async function deleteQuestion(id: string): Promise<void> {
   const { error } = await client().rpc('archive_questions', { p_ids: [id], p_archive: true });
-  if (error) throw error;
+  if (error) throwPlatformError(error);
 }
 
 /** Atomic import through the replace_bank_questions RPC. Returns the number of questions written. */
@@ -445,11 +447,8 @@ export async function importQuestions(bankId: string, drafts: DraftQuestion[], m
 // ---------- Team (owner only; enforced by set_user_role in the database) ----------
 
 export async function listProfiles(): Promise<AdminProfile[]> {
-  const { data, error } = await client()
-    .from('profiles')
-    .select('id, email, full_name, role')
-    .order('created_at');
-  if (error) throw error;
+  const data = await collectPages((from, to) => client()
+    .from('profiles').select('id, email, full_name, role').order('created_at').order('id').range(from, to));
   return ((data ?? []) as { id: string; email: string | null; full_name: string | null; role: Role }[]).map((r) => ({
     id: r.id,
     email: r.email,

@@ -1,5 +1,5 @@
 import { archiveQuestions } from "../../lib/platform";
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import ConfirmDialog from "../../components/ConfirmDialog";
@@ -81,6 +81,10 @@ export default function BankEditor() {
   const [importOpen, setImportOpen] = useState(false);
   const [aiImportOpen, setAiImportOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
+  useEffect(() => {
+    setAssets(null); setEditMeta(false); setQuestionEdit(null); setImportOpen(false); setAiImportOpen(false);
+    setConfirm(null); setSearch(""); setShowArchived(false); setNotice(null); setWarning(null);
+  }, [bankId]);
 
   if (!bank.loading && !bank.error && bank.data === null)
     return <NotFoundPage />;
@@ -147,9 +151,16 @@ export default function BankEditor() {
 
   const openPdf = async () => {
     if (!b?.pdfPath) return;
-    const url = await getBankPdfUrl(b.pdfPath, 300);
-    if (url) window.open(url, "_blank", "noopener");
-    else act.setError("تعذّر فتح الملف. تحقق من الصلاحيات أو حاول لاحقاً.");
+    const popup = window.open("", "_blank");
+    if (popup) popup.opener = null;
+    const ok = await act.run(async () => {
+      const url = await getBankPdfUrl(b.pdfPath!, 300);
+      if (!url) throw new Error("PDF unavailable");
+      if (popup) popup.location.replace(url);
+      else window.location.assign(url);
+      return true;
+    });
+    if (!ok) popup?.close();
   };
 
   const askRemovePdf = () =>
@@ -427,15 +438,16 @@ export default function BankEditor() {
                         size="sm"
                         variant="ghost"
                         aria-label={`تحريك السؤال ${index + 1} لأعلى`}
-                        disabled={act.busy || index === 0}
+                        disabled={act.busy || index === 0 || Boolean(search.trim()) || showArchived}
                         onClick={() =>
                           perform(async () => {
                             await moveItem(
                               "questions",
                               "position",
-                              qs.map((x) => x.id),
+                              allQuestions.map((x) => x.id),
                               index,
                               -1,
+                              qs.map((x) => x.id),
                             );
                             return {};
                           })
@@ -447,15 +459,16 @@ export default function BankEditor() {
                         size="sm"
                         variant="ghost"
                         aria-label={`تحريك السؤال ${index + 1} لأسفل`}
-                        disabled={act.busy || index === qs.length - 1}
+                        disabled={act.busy || index === qs.length - 1 || Boolean(search.trim()) || showArchived}
                         onClick={() =>
                           perform(async () => {
                             await moveItem(
                               "questions",
                               "position",
-                              qs.map((x) => x.id),
+                              allQuestions.map((x) => x.id),
                               index,
                               1,
+                              qs.map((x) => x.id),
                             );
                             return {};
                           })

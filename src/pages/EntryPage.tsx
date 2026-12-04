@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { safeReturnPath } from "../lib/deployment";
 import PageHeader from "../components/PageHeader";
 import { useAuth } from "../lib/auth";
@@ -9,8 +9,9 @@ import { useAuth } from "../lib/auth";
  * button stays disabled. Guest entry browses published content without an account.
  */
 export default function EntryPage() {
-  const { configured, loading, user, signInWithGoogle, signOut } = useAuth();
+  const { configured, loading, ready, sessionError, retrySession, roleError, user, signInWithGoogle, signOut } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const from = safeReturnPath(
     params.get("next") ?? (location.state as { from?: string } | null)?.from,
@@ -31,7 +32,7 @@ export default function EntryPage() {
   };
 
   if (
-    user &&
+    ready && user && !roleError &&
     (params.has("next") || (location.state as { from?: string } | null)?.from)
   )
     return <Navigate to={from} replace />;
@@ -45,6 +46,12 @@ export default function EntryPage() {
         description="اختر طريقة الدخول للمتابعة إلى المواد والتدريبات."
       />
 
+      {sessionError && (
+        <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">
+          تعذّر استعادة جلسة الحساب. تحقق من الاتصال ثم{" "}
+          <button type="button" className="underline" onClick={retrySession}>أعد المحاولة</button>.
+        </p>
+      )}
       <div className="grid gap-4">
         <div className="flex flex-col gap-5 rounded-3xl glass-panel p-6 shadow-sm animate-fade-up sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
@@ -134,12 +141,19 @@ export default function EntryPage() {
               </p>
             </div>
           </div>
-          <Link
-            to="/onboarding"
-            className="shrink-0 rounded-full bg-accent px-5 py-2.5 text-center text-sm font-semibold text-accent-fg shadow-lg shadow-accent/20 transition hover:-translate-y-0.5"
+          <button
+            type="button"
+            disabled={loading || busy}
+            onClick={() => run(async () => {
+              if (user || sessionError) await signOut();
+              navigate("/onboarding", {
+                state: { from: /^\/admin([/?]|$)/i.test(from) ? "/subjects" : from },
+              });
+            })}
+            className="shrink-0 rounded-full bg-accent px-5 py-2.5 text-center text-sm font-semibold text-accent-fg shadow-lg shadow-accent/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
           >
             متابعة كضيف
-          </Link>
+          </button>
         </div>
       </div>
     </div>

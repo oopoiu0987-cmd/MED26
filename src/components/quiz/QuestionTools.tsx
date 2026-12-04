@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Modal from "../Modal";
 import { ActionButton, Notice, inputCls } from "../admin/ui";
 import { useAuth } from "../../lib/auth";
@@ -11,6 +11,7 @@ export default function QuestionTools({ questionId }: { questionId: string }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
+  const writeLock = useRef(false);
   const difficult = useAsync(async () => {
     if (!user) return false;
     const { data, error } = await platformClient()
@@ -30,20 +31,26 @@ export default function QuestionTools({ questionId }: { questionId: string }) {
           disabled={act.busy || difficult.loading || Boolean(difficult.error)}
           aria-pressed={difficult.data ?? false}
           onClick={async () => {
-            await act.run(async () => {
-              await markDifficult(questionId, !difficult.data);
-              difficult.reload();
-              return true;
-            });
+            if (writeLock.current) return;
+            writeLock.current = true;
+            try {
+              await act.run(async () => {
+                await markDifficult(questionId, !difficult.data);
+                difficult.reload();
+                return true;
+              });
+            } finally { writeLock.current = false; }
           }}
         >
           {difficult.data ? "◆ سؤال صعب" : "تمييز كصعب"}
         </ActionButton>
         <ActionButton
           size="sm"
+          disabled={act.busy}
           onClick={() => {
             setOpen(true);
             setSent(false);
+            act.setError(null);
           }}
         >
           الإبلاغ عن خطأ
@@ -64,17 +71,29 @@ export default function QuestionTools({ questionId }: { questionId: string }) {
               className="space-y-4"
               onSubmit={async (e) => {
                 e.preventDefault();
+                if (writeLock.current) return;
+                const cleanMessage = message.trim();
+                if (cleanMessage.length < 5 || cleanMessage.length > 2000) {
+                  act.setError("اكتب وصفاً للخطأ من ٥ إلى ٢٠٠٠ حرف دون احتساب المسافات المحيطة.");
+                  return;
+                }
+                writeLock.current = true;
                 const result = await act.run(async () => {
                   const { error } = await platformClient()
                     .from("question_reports")
                     .insert({
                       question_id: questionId,
                       user_id: user.id,
-                      message,
+                      message: cleanMessage,
                     });
+                  if (error?.code === "23505") {
+                    act.setError("لديك بلاغ مفتوح عن هذا السؤال. تابع حالته في «بلاغاتي».");
+                    return false;
+                  }
                   if (error) throw error;
                   return true;
                 });
+                writeLock.current = false;
                 if (result) {
                   setSent(true);
                   setMessage("");

@@ -49,31 +49,18 @@ export default function QuestionRunner({
   const [feedback, setFeedback] = useState<Record<string, Feedback>>({});
   // A fresh session ignores earlier answers: they are shown as history, not as locked answers.
   const [fresh, setFresh] = useState(freshStart);
-  const [resetting, setResetting] = useState(false);
-  const resetHandled = useRef(false);
+  const writeLock = useRef(false);
+  const sessionVersion = useRef(0);
   const lockPrior = startAtFirstUnanswered && !fresh;
   const act = useAction();
 
-  const resetStudy = async () => {
-    setResetting(true);
-    try {
-      await learning.reset(questions.map((q) => q.id));
-      setFeedback({});
-      setFresh(true);
-      setIndex(0);
-      act.setError(null);
-    } catch (error) {
-      act.setError(describeError(error));
-    } finally {
-      setResetting(false);
-    }
+  const resetStudy = () => {
+    sessionVersion.current += 1;
+    setFeedback({});
+    setFresh(true);
+    setIndex(0);
+    act.setError(null);
   };
-
-  useEffect(() => {
-    if (!freshStart || resetHandled.current || learning.loading || !questions.length) return;
-    resetHandled.current = true;
-    void resetStudy();
-  }, [freshStart, learning.loading, questions.length]);
 
   // Pick the starting question once the questions and progress are known.
   useEffect(() => {
@@ -89,6 +76,7 @@ export default function QuestionRunner({
     learning.answers,
     questions,
     startAtFirstUnanswered,
+    fresh,
   ]);
 
   // Previously answered questions: fetch their explanation again (no state change on the server).
@@ -108,33 +96,35 @@ export default function QuestionRunner({
             [current.id]: { selected: prior.selected, result },
           }));
       })
-      .catch((error) => act.setError(describeError(error)));
+      .catch((error) => { if (active) act.setError(describeError(error)); });
     return () => {
       active = false;
     };
     // Only re-run when the displayed question changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current?.id, prior?.selected]);
+  }, [current?.id, prior?.selected, lockPrior]);
 
   if (learning.loading) return null;
-  if (resetting) return <Notice tone="warning">جارٍ حذف تقدم التدريب السابق…</Notice>;
   if (questions.length === 0)
     return <EmptyState title={emptyTitle} description={emptyText} />;
   if (index === null) return null;
 
-  const answeredCount = fresh
-    ? Object.keys(feedback).length
-    : questions.filter((q) => learning.answers.has(q.id)).length;
+  const answeredCount = questions.filter((q) => lockPrior ? learning.answers.has(q.id) : Boolean(feedback[q.id])).length;
   const fb = current ? feedback[current.id] : undefined;
   const selected = fb?.selected ?? (lockPrior ? prior?.selected : null) ?? null;
 
-  const restart = () => void resetStudy();
+  const restart = () => resetStudy();
 
   const choose = async (i: number) => {
-    if (fb || (lockPrior && prior)) return; // one answer per question in a session
-    const result = await act.run(() => learning.submit(current!.id, i));
-    if (result)
-      setFeedback((f) => ({ ...f, [current!.id]: { selected: i, result } }));
+    if (!current || fb || (lockPrior && prior) || writeLock.current) return;
+    writeLock.current = true;
+    const questionId = current.id;
+    const version = sessionVersion.current;
+    try {
+      const result = await act.run(() => learning.submit(questionId, i));
+      if (result && version === sessionVersion.current)
+        setFeedback((f) => ({ ...f, [questionId]: { selected: i, result } }));
+    } finally { writeLock.current = false; }
   };
 
   const finished = index >= questions.length;
@@ -211,9 +201,12 @@ export default function QuestionRunner({
             result={fb?.result ?? null}
             showFeedback
             bookmarked={learning.bookmarks.has(current.id)}
-            onBookmark={() =>
-              learning.toggleBookmark(current.id).catch(() => undefined)
-            }
+            onBookmark={act.busy ? undefined : async () => {
+              if (writeLock.current) return;
+              writeLock.current = true;
+              try { await act.run(async () => { await learning.toggleBookmark(current.id); return true; }); }
+              finally { writeLock.current = false; }
+            }}
             onChoose={choose}
             disabled={act.busy}
             allowAiExplain
@@ -225,21 +218,21 @@ export default function QuestionRunner({
           >
             <ActionButton
               variant="secondary"
-              disabled={index === 0}
+              disabled={index === 0 || act.busy}
               onClick={() => setIndex(index - 1)}
             >
               السابق
             </ActionButton>
-            <ActionButton variant="primary" onClick={() => setIndex(index + 1)}>
+            <ActionButton variant="primary" disabled={act.busy} onClick={() => setIndex(index + 1)}>
               {index === questions.length - 1 ? "إنهاء" : "التالي"}
             </ActionButton>
           </nav>
         </div>
         <QuestionGrid
           current={index}
-          onSelect={setIndex}
+          onSelect={(next) => { if (!writeLock.current) setIndex(next); }}
           items={questions.map((question) => {
-            const answer = learning.answers.get(question.id);
+            const answer = lockPrior ? learning.answers.get(question.id) : feedback[question.id]?.result;
             return {
               id: question.id,
               state: answer

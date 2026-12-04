@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import ConfirmDialog from '../ConfirmDialog';
 import EmptyState from '../EmptyState';
 import { useAction } from '../../lib/useAction';
@@ -46,14 +46,18 @@ export default function ContentManager(props: Props) {
   const [toDelete, setToDelete] = useState<ManagedItem | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const location = useLocation();
+  useEffect(() => {
+    setEditing(null); setToDelete(null); setWarning(null); setSuccess(null);
+  }, [location.pathname]);
 
   const perform = async (task: () => Promise<WriteResult | void>, message?: string): Promise<boolean> => {
     setWarning(null);
     setSuccess(null);
     const result = await act.run(async () => (await task()) ?? { orphanedPdfs: [] });
     if (!result) return false;
-    if (result.orphanedPdfs.length > 0) {
-      setWarning('تم الحذف، لكن تعذّر حذف بعض ملفات PDF. يمكن حذفها لاحقاً من لوحة التخزين.');
+    if (result.orphanedPdfs.length > 0 || (result.orphanedImages?.length ?? 0) > 0) {
+      setWarning('تم الحذف، لكن تعذّر تنظيف بعض ملفات PDF أو صور الأسئلة. يمكن حذفها لاحقاً من لوحة التخزين.');
     } else if (message) {
       setSuccess(message);
     }
@@ -74,7 +78,7 @@ export default function ContentManager(props: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-muted">{loading ? '' : `العدد: ${count}`}</p>
-        <ActionButton variant="primary" onClick={() => setEditing({ mode: 'create' })}>
+        <ActionButton variant="primary" disabled={act.busy} onClick={() => setEditing({ mode: 'create' })}>
           {props.createLabel}
         </ActionButton>
       </div>

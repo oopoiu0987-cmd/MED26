@@ -1,10 +1,10 @@
 // Setup: npm install --prefix work/tools playwright@1.56.1 (verification only).
 // Start Vite with fake VITE_SUPABASE_URL=http://127.0.0.1:54321 and VITE_SUPABASE_PUBLISHABLE_KEY=test-placeholder.
-import { chromium } from '../work/tools/node_modules/playwright/index.mjs';
+import { chromium, APP_BASE } from './playwright-runtime.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 const browser = await chromium.launch({
-  executablePath: '/usr/bin/chromium',
+  executablePath: process.env.MED26_CHROMIUM || '/usr/bin/chromium',
   headless: true,
   args: ['--no-sandbox'],
 });
@@ -46,6 +46,7 @@ try {
     ['desktop', 1440, 1000, true],
   ]) {
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
+    await page.route('https://**/*', (route) => route.abort());
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     let processCalls = 0,
@@ -88,7 +89,7 @@ try {
       }
       await route.fulfill({ json: {} });
     });
-    await page.goto('http://localhost:5174/tests/fixtures/ai-import.html');
+    await page.goto(`${APP_BASE}/tests/fixtures/ai-import.html`);
     if (dark) await page.evaluate(() => document.documentElement.classList.add('dark'));
     await page
       .getByRole('checkbox', { name: 'أوافق على إرسال الملف وأتعهد بمراجعة الدقة العلمية والإجابات.' })
@@ -142,7 +143,7 @@ try {
     await page.close();
   }
   const page = await browser.newPage();
-  await page.goto('http://localhost:5174/tests/fixtures/ai-import.html?explanations');
+  await page.goto(`${APP_BASE}/tests/fixtures/ai-import.html?explanations`);
   const paragraphs = page.locator('p');
   await paragraphs.first().waitFor();
   assert.equal(await paragraphs.first().getAttribute('dir'), 'rtl');

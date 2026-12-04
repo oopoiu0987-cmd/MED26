@@ -111,6 +111,9 @@ Deno.test(
         return new Response(malformed ? 'not a PDF' : bytes, {
           headers: { 'Content-Type': 'application/pdf' },
         });
+      if (path === '/v1beta/models') return json({ models: [
+        { name: 'models/gemini-3.6-flash', supportedGenerationMethods: ['generateContent'] },
+      ] });
       if (req.url.startsWith('https://generativelanguage.googleapis.com/')) {
         providerCalls++;
         if (timedOut) throw new DOMException('mock timeout', 'TimeoutError');
@@ -146,6 +149,7 @@ Deno.test(
       );
     try {
       for (const origin of [
+        'https://oopoiu0987-cmd.github.io',
         'https://poetic-daffodil-d1058f.netlify.app',
         'https://deploy-preview-3--poetic-daffodil-d1058f.netlify.app',
       ]) {

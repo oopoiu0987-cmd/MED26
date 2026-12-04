@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import PageHeader from "../components/PageHeader";
 import EmptyState from "../components/EmptyState";
 import { LoadingBlock, Notice, ActionButton } from "../components/admin/ui";
 import ProgressBar from "../components/quiz/ProgressBar";
 import { useAuth } from "../lib/auth";
-import { getBankTaskCatalog, getCompletedBankTasks, getDashboard, setBankTaskCompleted, type BankTask } from "../lib/platform";
+import { getDashboard, type BankTask } from "../lib/platform";
 import { useAsync } from "../lib/useAsync";
+import { listPublishedBankTasks } from "../lib/catalog";
+import { useBankChecklist } from "../lib/learning";
 import MobileFeatures from "../components/MobileFeatures";
 
 const link =
@@ -18,12 +19,18 @@ function StudyChecklist({
   error,
   completed,
   onToggle,
+  disabled,
+  pendingIds,
+  onReload,
 }: {
   banks: BankTask[];
   loading: boolean;
   error: Error | null;
   completed: Record<string, boolean>;
   onToggle: (id: string) => void;
+  disabled: boolean;
+  pendingIds: Set<string>;
+  onReload: () => void;
 }) {
   const subjects = [...new Set(banks.map((bank) => bank.subjectId))].map((id) => ({
     id,
@@ -42,12 +49,12 @@ function StudyChecklist({
       <span className="rounded-full bg-accent/10 px-3 py-1 text-sm font-semibold text-accent">{done} / {total} منجز</span>
     </div>
     {loading && <LoadingBlock label="جارٍ تحميل المواد والبنوك…" />}
-    {error && <Notice tone="error">تعذّر تحميل قائمة البنوك المنشورة. أعد تحميل الصفحة.</Notice>}
+    {error && <Notice tone="error">تعذّر تحميل قائمة البنوك المنشورة. <ActionButton onClick={onReload}>إعادة المحاولة</ActionButton></Notice>}
     {!loading && !error && !banks.length && <p className="mt-6 rounded-2xl bg-bg p-5 text-center text-sm text-muted">لا توجد بنوك منشورة بعد. ستظهر هنا تلقائيًا عند إضافة الإداري لها ونشر المادة والدرس والبنك.</p>}
     <div className="mt-5 space-y-4">
       {subjects.map((subject) => <details key={subject.id} open className="rounded-2xl border border-border">
         <summary className="cursor-pointer list-none px-4 py-3 font-semibold hover:text-accent">{subject.title}<span className="ms-2 text-xs text-muted">({subject.lessons.reduce((sum, lesson) => sum + lesson.banks.length, 0)} بنوك)</span></summary>
-        <div className="space-y-3 border-t border-border p-3">{subject.lessons.map((lesson) => <div key={lesson.id}><h3 className="px-2 py-2 text-sm font-semibold text-accent">{lesson.title}</h3><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-sm"><thead><tr className="border-b border-border text-start text-xs text-muted"><th className="px-3 py-2 text-start">منجز</th><th className="px-3 py-2 text-start">بنك الأسئلة</th><th className="px-3 py-2 text-start">عدد الأسئلة</th><th className="px-3 py-2 text-start">الإجراء</th></tr></thead><tbody>{lesson.banks.map((bank) => <tr key={bank.id} className="border-b border-border/60 last:border-0"><td className="px-3 py-3"><input type="checkbox" checked={Boolean(completed[bank.id])} onChange={() => onToggle(bank.id)} aria-label={`تحديد ${bank.title} كمكتمل`} className="size-5 accent-accent" /></td><td className={`px-3 py-3 font-medium ${completed[bank.id] ? 'text-muted line-through' : ''}`}>{bank.title}</td><td className="px-3 py-3 text-muted">{bank.questionCount || '—'}</td><td className="px-3 py-3"><Link className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:border-accent hover:text-accent" to={`/banks/${bank.id}`}>فتح البنك</Link></td></tr>)}</tbody></table></div></div>)}</div>
+        <div className="space-y-3 border-t border-border p-3">{subject.lessons.map((lesson) => <div key={lesson.id}><h3 className="px-2 py-2 text-sm font-semibold text-accent">{lesson.title}</h3><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-sm"><thead><tr className="border-b border-border text-start text-xs text-muted"><th className="px-3 py-2 text-start">منجز</th><th className="px-3 py-2 text-start">بنك الأسئلة</th><th className="px-3 py-2 text-start">عدد الأسئلة</th><th className="px-3 py-2 text-start">الإجراء</th></tr></thead><tbody>{lesson.banks.map((bank) => <tr key={bank.id} className="border-b border-border/60 last:border-0"><td className="px-3 py-3"><input type="checkbox" disabled={disabled || pendingIds.has(bank.id)} checked={Boolean(completed[bank.id])} onChange={() => onToggle(bank.id)} aria-label={`تحديد ${bank.title} كمكتمل`} className="size-5 accent-accent" /></td><td className={`px-3 py-3 font-medium ${completed[bank.id] ? 'text-muted line-through' : ''}`}>{bank.title}</td><td className="px-3 py-3 text-muted">{bank.questionCount}</td><td className="px-3 py-3"><Link className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:border-accent hover:text-accent" to={`/banks/${bank.id}`}>فتح البنك</Link></td></tr>)}</tbody></table></div></div>)}</div>
       </details>)}
     </div>
   </section>;
@@ -55,23 +62,19 @@ function StudyChecklist({
 
 export default function DashboardPage() {
   const { user, ready } = useAuth();
+  if (!ready) return <LoadingBlock />;
+  return <DashboardWorkspace key={user?.id ?? "guest"} />;
+}
+
+function DashboardWorkspace() {
+  const { user, ready } = useAuth();
   const state = useAsync(
     () => (user ? getDashboard() : Promise.resolve(null)),
     `${ready}|${user?.id}`,
   );
   const d = state.data;
-  const catalog = useAsync(getBankTaskCatalog, `bank-task-catalog|${ready}`);
-  const completedRemote = useAsync(() => user ? getCompletedBankTasks() : Promise.resolve([]), `completed-bank-tasks|${user?.id ?? 'guest'}`);
-  const completedKey = `med26-completed-banks:${user?.id ?? "guest"}`;
-  const [completedBanks, setCompletedBanks] = useState<Record<string, boolean>>(() => {
-    try { return JSON.parse(localStorage.getItem(completedKey) ?? "{}"); } catch { return {}; }
-  });
-  useEffect(() => {
-    try { localStorage.setItem(completedKey, JSON.stringify(completedBanks)); } catch { /* offline/private mode */ }
-  }, [completedKey, completedBanks]);
-  useEffect(() => {
-    if (completedRemote.data) setCompletedBanks(Object.fromEntries(completedRemote.data.map((id) => [id, true])));
-  }, [completedRemote.data]);
+  const catalog = useAsync(listPublishedBankTasks, `bank-task-catalog|${ready}`);
+  const checklist = useBankChecklist();
   const courses = d
     ? [...new Set(d.topics.map((t) => t.subject_id))].map((id) => {
         const ts = d.topics.filter((t) => t.subject_id === id);
@@ -127,7 +130,8 @@ export default function DashboardPage() {
           <ActionButton onClick={state.reload}>إعادة المحاولة</ActionButton>
         </Notice>
       )}
-      <StudyChecklist banks={catalog.data ?? []} loading={catalog.loading} error={catalog.error} completed={completedBanks} onToggle={(id) => { const next = !completedBanks[id]; setCompletedBanks((current) => ({ ...current, [id]: next })); if (user) void setBankTaskCompleted(id, next); }} />
+      {checklist.error && <Notice tone="error">{checklist.error} <ActionButton onClick={checklist.reload}>إعادة المحاولة</ActionButton></Notice>}
+      <StudyChecklist banks={catalog.data ?? []} loading={catalog.loading || checklist.loading} error={catalog.error} completed={checklist.completed} disabled={!checklist.canToggle || catalog.loading || Boolean(catalog.error)} pendingIds={checklist.pendingIds} onReload={catalog.reload} onToggle={(id) => { void checklist.toggle(id); }} />
       {d && (
         <div className="space-y-8">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

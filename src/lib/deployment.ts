@@ -55,21 +55,26 @@ export function safeReturnPath(value: unknown): string {
   )
     return "/subjects";
   try {
-    const decoded = decodeURIComponent(value);
+    const url = new URL(value, "https://med26.invalid");
+    if (url.origin !== "https://med26.invalid") return "/subjects";
+    // Normalize dot segments before checking route names. React Router also
+    // matches decoded paths and defaults to case-insensitive route matching.
+    const decoded = decodeURIComponent(url.pathname);
     if (
-      /[\\\x00-\x20]/.test(decoded) ||
+      /[\\\x00-\x20]/.test(decodeURIComponent(value)) ||
       decoded.startsWith("//") ||
-      /^\/(auth\/callback|entry)([/?#]|$)/.test(decoded)
+      /^\/(auth\/callback|entry|onboarding|modules)([/?#]|$)/i.test(
+        new URL(decoded, "https://med26.invalid").pathname,
+      )
     )
       return "/subjects";
-    const url = new URL(value, "https://med26.invalid");
-    return url.origin === "https://med26.invalid"
-      ? url.pathname + url.search
-      : "/subjects";
+    return url.pathname + url.search;
   } catch {
     return "/subjects";
   }
 }
-export function authCallbackUrl(origin: string): string {
-  return new URL("/auth/callback", origin).href;
+export function authCallbackUrl(origin: string, base = "/"): string {
+  // Subpath deployments use HashRouter and must load the existing index page;
+  // root deployments use BrowserRouter and their configured SPA fallback.
+  return new URL(base === "/" ? "/auth/callback" : `${base}#/auth/callback`, origin).href;
 }

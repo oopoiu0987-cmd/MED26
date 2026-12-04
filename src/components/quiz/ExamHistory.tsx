@@ -66,7 +66,7 @@ export default function ExamHistory({ bankId, limit = 10 }: { bankId: string; li
             return (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                 <span className="text-muted">
-                  المحاولة {attempts.length - i}
+                  المحاولة {stats.attempt_count - i}
                   {a.started_at && ` · ${dateFormat.format(new Date(a.started_at))}`}
                 </span>
                 <span className="flex items-center gap-3">
@@ -92,8 +92,8 @@ export default function ExamHistory({ bankId, limit = 10 }: { bankId: string; li
           })}
         </ol>
       )}
-      {attempts.length > limit && (
-        <p className="text-xs text-muted">يُعرض آخر {limit} محاولات من أصل {attempts.length}.</p>
+      {stats.attempt_count > Math.min(limit, attempts.length) && (
+        <p className="text-xs text-muted">يُعرض آخر {Math.min(limit, attempts.length)} محاولات من أصل {stats.attempt_count}.</p>
       )}
     </section>
   );

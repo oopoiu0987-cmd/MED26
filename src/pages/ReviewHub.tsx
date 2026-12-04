@@ -1,12 +1,12 @@
 import MyReports from "../components/quiz/MyReports";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import PageHeader from "../components/PageHeader";
 import EmptyState from "../components/EmptyState";
 import QuestionView from "../components/quiz/QuestionView";
 import { ActionButton, LoadingBlock, Notice } from "../components/admin/ui";
 import { useAuth } from "../lib/auth";
-import { getReviewQueue } from "../lib/platform";
+import { loadReviewQueue } from "../lib/learning";
 import { checkAnswer, type AnswerResult } from "../lib/quiz";
 import { useAsync } from "../lib/useAsync";
 import { useAction } from "../lib/useAction";
@@ -19,16 +19,26 @@ const filters = {
 } as const;
 export default function ReviewHub() {
   const { user, ready } = useAuth();
-  const data = useAsync(
-    () => (user ? getReviewQueue() : Promise.resolve([])),
-    `${ready}|${user?.id}`,
-  );
+  if (!ready) return <LoadingBlock />;
+  return <ReviewWorkspace key={user?.id ?? "guest"} />;
+}
+
+function ReviewWorkspace() {
+  const { user, ready } = useAuth();
   const [filter, setFilter] = useState<keyof typeof filters>("due");
+  const [cursors, setCursors] = useState<string[]>([]);
+  const after = cursors[cursors.length - 1] ?? null;
+  const data = useAsync(
+    () => (user ? loadReviewQueue(filter, after) : Promise.resolve([])),
+    `${ready}|${user?.id}|${filter}|${after}`,
+  );
   const [index, setIndex] = useState(0);
   const [feedback, setFeedback] = useState<
     Record<string, { selected: number; result: AnswerResult }>
   >({});
   const act = useAction();
+  const answering = useRef(false);
+  const reload = () => { setFeedback({}); setIndex(0); setCursors([]); data.reload(); };
   const list = data.data?.filter((q) => q[filter]) ?? [];
   const q = list[index];
   const fb = q ? feedback[q.id] : null;
@@ -50,7 +60,7 @@ export default function ReviewHub() {
       {data.error && (
         <Notice tone="error">
           تعذّر تحميل قائمة المراجعة.{" "}
-          <ActionButton onClick={data.reload}>إعادة المحاولة</ActionButton>
+          <ActionButton onClick={reload}>إعادة المحاولة</ActionButton>
         </Notice>
       )}
       {user && (
@@ -65,43 +75,42 @@ export default function ReviewHub() {
                 key={key}
                 variant={filter === key ? "primary" : "secondary"}
                 aria-pressed={filter === key}
+                disabled={act.busy}
                 onClick={() => {
                   setFilter(key as keyof typeof filters);
                   setIndex(0);
+                  setCursors([]);
                 }}
               >
-                {label} (
-                {data.data?.filter((q) => q[key as keyof typeof filters])
-                  .length ?? 0}
-                )
+                {label}
               </ActionButton>
             ))}
           </nav>
           <p className="mb-6 text-xs text-muted">
-            تُعرض أول ٢٠٠ بطاقة أولوية؛ تحديث القائمة يجلب الدفعة التالية بعد
-            المراجعة.
+            تُعرض أول ٢٠٠ سؤال من المجموعة المختارة؛ تحديث القائمة يجلب المستحق
+            حاليًا. الأسئلة المرتبطة بامتحان مفتوح تظهر بعد تسليمه أو تركه.
           </p>
+          <div className="mb-6 flex flex-wrap gap-3">
+            <ActionButton disabled={act.busy || data.loading || !cursors.length} onClick={() => { setCursors((s) => s.slice(0, -1)); setIndex(0); }}>الدفعة السابقة</ActionButton>
+            <ActionButton disabled={act.busy || data.loading || (data.data?.length ?? 0) < 200} onClick={() => { const last = data.data?.[data.data.length - 1]; if (last) { setCursors((s) => [...s, last.id]); setIndex(0); } }}>الدفعة التالية</ActionButton>
+            <ActionButton disabled={act.busy || data.loading} onClick={reload}>تحديث المجموعة</ActionButton>
+          </div>
           {act.error && <Notice tone="error">{act.error}</Notice>}
           {!q && !data.loading && !data.error && (
             <EmptyState
-              title="مراجعتك مكتملة"
-              description="لا توجد أسئلة في هذه المجموعة الآن."
+              title={list.length ? "انتهت هذه الدفعة" : "لا توجد أسئلة الآن"}
+              description={list.length ? "يمكنك تحديث المجموعة؛ تبقى الإجابات المحفوظة في سجلك." : "لا توجد أسئلة متاحة في هذه المجموعة الآن."}
               action={
                 <ActionButton
                   variant="primary"
-                  onClick={() => {
-                    // Start a new review round with a fresh queue; saved answers stay in history.
-                    setFeedback({});
-                    setIndex(0);
-                    data.reload();
-                  }}
+                  onClick={reload}
                 >
                   إعادة المراجعة
                 </ActionButton>
               }
             />
           )}
-          {q && (
+          {q && !data.loading && !data.error && (
             <div className="space-y-5">
               <QuestionView
                 key={q.id}
@@ -116,10 +125,12 @@ export default function ReviewHub() {
                 disabled={act.busy}
                 allowAiExplain
                 onChoose={async (selected) => {
-                  if (fb) return;
+                  if (fb || answering.current) return;
+                  answering.current = true;
                   const result = await act.run(() =>
                     checkAnswer(q.id, selected),
                   );
+                  answering.current = false;
                   if (result)
                     setFeedback((f) => ({
                       ...f,
@@ -129,7 +140,7 @@ export default function ReviewHub() {
               />
               <div className="flex justify-between gap-3">
                 <ActionButton
-                  disabled={!index}
+                  disabled={!index || act.busy}
                   onClick={() => setIndex((i) => i - 1)}
                 >
                   السابق
@@ -140,7 +151,7 @@ export default function ReviewHub() {
                 >
                   فتح البنك
                 </Link>
-                <ActionButton onClick={() => setIndex((i) => i + 1)}>
+                <ActionButton disabled={act.busy} onClick={() => setIndex((i) => i + 1)}>
                   التالي
                 </ActionButton>
               </div>

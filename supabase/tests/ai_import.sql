@@ -78,7 +78,7 @@ begin
  perform pg_temp.expect_error(format('select public.ai_import_approve(%L,''[{"body":"bad","choices":["A","B"],"correct_index":9}]'')',j),'out-of-range');
  reset role;
  assert (select count(*)=0 from public.questions where bank_id=b),'Invalid import partly inserted';
- update public.question_banks set is_published=true where id=b;
+ update public.question_banks set pdf_path=b::text||'/source.pdf', is_published=true where id=b;
  set local role authenticated;
  perform pg_temp.expect_error(format('select public.ai_import_approve(%L,%L)',j,payload),'unpublish_before_import');
  reset role;

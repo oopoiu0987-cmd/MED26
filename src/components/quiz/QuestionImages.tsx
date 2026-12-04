@@ -2,7 +2,7 @@ import { describeError } from "../../lib/errors";
 import { useNearViewport } from "../../lib/useNearViewport";
 import { useEffect, useState } from "react";
 import Modal from "../Modal";
-import { ActionButton, Notice } from "../admin/ui";
+import { ActionButton, LoadingBlock, Notice } from "../admin/ui";
 import { listImages, imageUrl, type QuestionImage } from "../../lib/images";
 import { useAsync } from "../../lib/useAsync";
 import { useAuth } from "../../lib/auth";
@@ -23,8 +23,9 @@ function Asset({ asset }: { asset: QuestionImage }) {
         <ActionButton onClick={url.reload}>إعادة المحاولة</ActionButton>
       </Notice>
     );
+  if (url.loading || !url.data) return <LoadingBlock label="جارٍ تحميل الصورة…" />;
   if (expired)
-    return <ActionButton onClick={url.reload}>تحميل الصورة مجدداً</ActionButton>;
+    return <ActionButton onClick={() => { setExpired(false); url.reload(); }}>تحميل الصورة مجدداً</ActionButton>;
   return (
     <figure className="space-y-2">
       <button

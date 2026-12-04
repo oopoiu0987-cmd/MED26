@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import PageHeader from "../components/PageHeader";
 import EmptyState from "../components/EmptyState";
 import MedicalExplanation from "../components/quiz/MedicalExplanation";
@@ -9,21 +9,29 @@ import {
   inputCls,
 } from "../components/admin/ui";
 import { useAuth } from "../lib/auth";
-import { listDecks, loadDeck, gradeCard } from "../lib/platform";
+import { gradeCard } from "../lib/platform";
+import { listPublishedDecks, loadPublishedDeck } from "../lib/catalog";
 import { useAsync } from "../lib/useAsync";
 import { useAction } from "../lib/useAction";
 
 export default function FlashcardsPage() {
   const { user, ready } = useAuth();
-  const decks = useAsync(listDecks, `${ready}|${user?.id}`);
+  if (!ready) return <LoadingBlock />;
+  return <FlashcardWorkspace key={user?.id ?? "guest"} />;
+}
+
+function FlashcardWorkspace() {
+  const { user, ready } = useAuth();
+  const decks = useAsync(listPublishedDecks, `${ready}|${user?.id}`);
   const [deck, setDeck] = useState("");
   const [flipped, setFlipped] = useState(false);
   const [index, setIndex] = useState(0);
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [all, setAll] = useState(false);
   const act = useAction();
+  const grading = useRef(false);
   const data = useAsync(
-    () => (deck ? loadDeck(deck, Boolean(user)) : Promise.resolve(null)),
+    () => (deck ? loadPublishedDeck(deck, user?.id ?? null) : Promise.resolve(null)),
     `${deck}|${user?.id}`,
   );
   const list =
@@ -62,6 +70,7 @@ export default function FlashcardsPage() {
         <select
           className={inputCls}
           value={deck}
+          disabled={act.busy || decks.loading}
           onChange={(e) => {
             setDeck(e.target.value);
             setIndex(0);
@@ -81,6 +90,7 @@ export default function FlashcardsPage() {
         <input
           type="checkbox"
           checked={all}
+          disabled={act.busy}
           onChange={(e) => {
             setAll(e.target.checked);
             setIndex(0);
@@ -89,13 +99,16 @@ export default function FlashcardsPage() {
         />
         عرض جميع البطاقات، بما فيها غير المستحقة
       </label>
+      <div className="mb-6">
+        <ActionButton disabled={!deck || act.busy || data.loading} onClick={() => { setCompleted(new Set()); setIndex(0); setFlipped(false); data.reload(); }}>تحديث البطاقات المستحقة</ActionButton>
+      </div>
       {!user && (
         <p className="mb-6 text-sm text-muted">
           يمكنك تقليب البطاقات كضيف؛ سجل المراجعة المتباعدة يتطلب تسجيل الدخول.
         </p>
       )}
       {act.error && <Notice tone="error">{act.error}</Notice>}
-      {!card && !decks.loading && !data.loading && (
+      {!card && !decks.loading && !data.loading && !decks.error && !data.error && (
         <EmptyState
           title={
             list.length
@@ -121,26 +134,29 @@ export default function FlashcardsPage() {
                 <ActionButton
                   variant="primary"
                   onClick={() => {
-                    // Shows the deck again in this session. Review history on the server is kept.
+                    // Refresh schedules before another round; do not resurrect future-due cards.
+                    data.reload();
                     setCompleted(new Set());
+                    setAll(true);
                     setIndex(0);
                     setFlipped(false);
                   }}
                 >
-                  إعادة البطاقات
+                  إعادة البطاقات للمذاكرة الحرة
                 </ActionButton>
               )}
             </div>
           }
         />
       )}
-      {card && (
+      {card && !data.loading && !data.error && (
         <section className="mx-auto max-w-3xl space-y-6">
           <p className="text-center text-sm text-muted">
             {index + 1} / {list.length}
           </p>
           <button
             type="button"
+            disabled={act.busy}
             aria-label={flipped ? "إظهار وجه البطاقة" : "إظهار الإجابة"}
             aria-pressed={flipped}
             onClick={() => setFlipped((f) => !f)}
@@ -167,12 +183,15 @@ export default function FlashcardsPage() {
               ].map((label, grade) => (
                 <ActionButton
                   key={grade}
-                  disabled={act.busy}
+                  disabled={act.busy || completed.has(card.id)}
                   onClick={async () => {
+                    if (grading.current || completed.has(card.id)) return;
+                    grading.current = true;
                     const result = await act.run(async () => {
                       await gradeCard(card.id, grade);
                       return true;
                     });
+                    grading.current = false;
                     if (result) {
                       setCompleted((s) => new Set([...s, card.id]));
                       if (all) setIndex((i) => i + 1);
@@ -188,7 +207,7 @@ export default function FlashcardsPage() {
           )}
           <div className="flex justify-between">
             <ActionButton
-              disabled={index === 0}
+              disabled={index === 0 || act.busy}
               onClick={() => {
                 setIndex((i) => i - 1);
                 setFlipped(false);
@@ -197,6 +216,7 @@ export default function FlashcardsPage() {
               السابق
             </ActionButton>
             <ActionButton
+              disabled={act.busy}
               onClick={() => {
                 setIndex((i) => i + 1);
                 setFlipped(false);

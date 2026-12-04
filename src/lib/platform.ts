@@ -1,6 +1,7 @@
 import {throwPlatformError} from './platformErrors';
 import { supabase } from "./supabase";
 import { UserError } from "./errors";
+import { collectPages } from "./adminRules";
 import type { PublicQuestion } from "./quiz";
 
 export function platformClient() {
@@ -82,13 +83,14 @@ export async function getBankTaskCatalog(): Promise<BankTask[]> {
     }));
   }
 
+  if (!["PGRST202", "42883"].includes(String(error.code))) throwPlatformError(error);
   // Keep the checklist usable if PostgREST has a stale RPC schema cache.
   const [subjects, lessons, banks] = await Promise.all([
     platformClient().from('subjects').select('id,title').eq('is_published', true).order('sort_order').limit(1000),
     platformClient().from('lessons').select('id,title,subject_id').eq('is_published', true).order('sort_order').limit(1000),
     platformClient().from('question_banks').select('id,title,lesson_id').eq('is_published', true).order('sort_order').limit(1000),
   ]);
-  if (subjects.error || lessons.error || banks.error) throwPlatformError(error);
+  if (subjects.error || lessons.error || banks.error) throwPlatformError(subjects.error ?? lessons.error ?? banks.error);
   const subjectById = new Map((subjects.data ?? []).map((row) => [row.id, row.title]));
   const lessonById = new Map((lessons.data ?? []).map((row) => [row.id, row]));
   return (banks.data ?? []).flatMap((bank) => {
@@ -166,37 +168,20 @@ export interface CardReview {
   interval_days: number;
 }
 export async function listDecks(): Promise<Deck[]> {
-  const { data, error } = await platformClient()
-    .from("flashcard_decks")
-    .select("id,lesson_id,title,is_published")
-    .order("created_at")
-    .limit(500);
-  if (error) throwPlatformError(error);
-  return data ?? [];
+  return collectPages((from, to) => platformClient().from("flashcard_decks")
+    .select("id,lesson_id,title,is_published").order("created_at").order("id").range(from, to));
 }
-export async function loadDeck(
-  id: string,
-  signedIn: boolean,
-): Promise<{ cards: Flashcard[]; reviews: CardReview[] }> {
+export async function loadDeck(id: string, signedIn: boolean): Promise<{ cards: Flashcard[]; reviews: CardReview[] }> {
   const [cards, reviews] = await Promise.all([
-    platformClient()
-      .from("flashcards")
-      .select("id,deck_id,front,back,position")
-      .eq("deck_id", id)
-      .order("position")
-      .limit(1000),
-    signedIn
-      ? platformClient()
-          .from("flashcard_reviews")
-          .select("card_id,due_at,interval_days,flashcards!inner(deck_id)")
-          .eq("flashcards.deck_id", id)
-          .limit(1000)
-      : Promise.resolve({ data: [], error: null }),
+    collectPages((from, to) => platformClient().from("flashcards").select("id,deck_id,front,back,position")
+      .eq("deck_id", id).order("position").order("id").range(from, to)),
+    signedIn ? collectPages((from, to) => platformClient().from("flashcard_reviews")
+      .select("card_id,due_at,interval_days,flashcards!inner(deck_id)").eq("flashcards.deck_id", id)
+      .order("card_id").range(from, to)) : Promise.resolve([]),
   ]);
-  if (cards.error) throw cards.error;
-  if (reviews.error) throw reviews.error;
-  return { cards: cards.data ?? [], reviews: reviews.data ?? [] };
+  return { cards, reviews };
 }
+
 export const gradeCard = (id: string, grade: number) =>
   rpc<void>("review_flashcard", { p_card: id, p_grade: grade });
 export const archiveQuestions = (ids: string[], archive = true) =>

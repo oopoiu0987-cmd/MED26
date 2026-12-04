@@ -2,33 +2,52 @@ import { useEffect, useState } from 'react';
 import { getBankPdfUrl } from '../../lib/pdfStorage';
 import { displayPdfName } from '../../lib/pdfRules';
 import { ActionButton, LoadingBlock, Notice } from '../admin/ui';
+import { useAuth } from '../../lib/auth';
 
 /** Inline PDF viewer with a download button. URLs are short-lived signed links. */
 export default function PdfPanel({ pdfPath, bankTitle }: { pdfPath: string; bankTitle: string }) {
+  const { ready, user } = useAuth();
   const [viewUrl, setViewUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
   const fileName = `${bankTitle}.pdf`;
 
   useEffect(() => {
     let active = true;
     setFailed(false);
+    setViewUrl(null);
+    setDownloadUrl(null);
+    if (!ready) return () => { active = false; };
     getBankPdfUrl(pdfPath, 600).then((url) => {
       if (!active) return;
       setViewUrl(url);
       setFailed(!url);
-    });
+    }).catch(() => { if (active) setFailed(true); });
     return () => {
       active = false;
     };
-  }, [pdfPath]);
+  }, [pdfPath, reload, ready, user?.id]);
 
   const download = async () => {
+    // Open synchronously during the click: opening after await is blocked on mobile browsers.
+    const popup = window.open('about:blank', '_blank');
+    if (popup) popup.opener = null;
     setDownloading(true);
-    const url = await getBankPdfUrl(pdfPath, 120, fileName);
-    setDownloading(false);
-    if (url) window.open(url, '_blank', 'noopener');
-    else setFailed(true);
+    try {
+      const url = await getBankPdfUrl(pdfPath, 120, fileName);
+      if (url) {
+        setDownloadUrl(url);
+        if (popup) popup.location.replace(url);
+      } else {
+        popup?.close();
+        setFailed(true);
+      }
+    } catch {
+      popup?.close();
+      setFailed(true);
+    } finally { setDownloading(false); }
   };
 
   return (
@@ -54,10 +73,12 @@ export default function PdfPanel({ pdfPath, bankTitle }: { pdfPath: string; bank
           <ActionButton size="sm" variant="primary" disabled={downloading} onClick={download}>
             {downloading ? 'جارٍ التحضير…' : 'تنزيل'}
           </ActionButton>
+          {viewUrl && <ActionButton size="sm" onClick={() => setReload((r) => r + 1)}>تحديث الرابط</ActionButton>}
+          {downloadUrl && <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-accent">رابط التنزيل المباشر</a>}
         </div>
       </div>
 
-      {failed && <Notice tone="error">تعذّر تحميل الملف. حاول مرة أخرى لاحقاً.</Notice>}
+      {failed && <Notice tone="error">تعذّر تحميل الملف. <ActionButton size="sm" onClick={() => setReload((r) => r + 1)}>إعادة تحميل الملف</ActionButton></Notice>}
       {!viewUrl && !failed && <LoadingBlock label="جارٍ تحميل الملف…" />}
       {viewUrl && (
         <iframe

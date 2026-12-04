@@ -9,8 +9,15 @@ import { useLearning } from '../../lib/learning';
 import { useRestartParam } from '../../lib/useRestartParam';
 import { listPublicQuestions } from '../../lib/quiz';
 import { useAsync } from '../../lib/useAsync';
+import { useAuth } from '../../lib/auth';
 
 export default function StudyPage() {
+  const { bankId = '' } = useParams();
+  const { user } = useAuth();
+  return <StudySessionPage key={`${bankId}|${user?.id ?? 'guest'}`} />;
+}
+
+function StudySessionPage() {
   const { bankId = '' } = useParams();
   const bank = useAsync(() => getBank(bankId), bankId);
   const questions = useAsync(() => listPublicQuestions(bankId), bankId);

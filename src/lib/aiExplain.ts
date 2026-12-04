@@ -1,37 +1,21 @@
 import { supabase } from './supabase';
 import { UserError } from './errors';
+import { AiExplainError, edgeFailure } from './aiRequestErrors';
 
 export type AiExplainMode = 'explain_correct' | 'why_choices' | 'hint' | 'simplify';
-
-export interface AiExplainResponse {
-  answer: string;
-}
-
+export interface AiExplainResponse { answer: string }
 export async function explainQuestion(input: {
-  questionId: string;
-  mode: AiExplainMode;
-  followup?: string;
+  questionId: string; mode: AiExplainMode; followup?: string;
 }): Promise<AiExplainResponse> {
   if (!supabase) throw new UserError('الخدمة غير مهيأة.');
+  const { data: auth, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !auth.session || auth.session.user.is_anonymous) throw new AiExplainError('unauthorized');
   const { data, error } = await supabase.functions.invoke('ai-explain', {
-    body: {
-      questionId: input.questionId,
-      mode: input.mode,
-      followup: input.followup?.trim().slice(0, 1200) || '',
-    },
+    headers: { Authorization: `Bearer ${auth.session.access_token}` },
+    body: { questionId: input.questionId, mode: input.mode, followup: input.followup?.trim().slice(0, 1200) || '' },
   });
-  if (error) {
-    let message = 'تعذّر الاتصال بخدمة الشرح. حاول مرة أخرى.';
-    try {
-      const body = await error.context?.json();
-      if (body?.error === 'unauthorized') message = 'سجّل الدخول لاستخدام الشرح بالذكاء الاصطناعي.';
-      if (body?.error === 'rate_limit') message = 'أرسلت طلبات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.';
-      if (body?.error === 'provider_unavailable') message = 'خدمة الذكاء الاصطناعي مشغولة مؤقتاً. حاول لاحقاً.';
-    } catch {
-      /* Keep a safe user-facing message. */
-    }
-    throw new Error(message);
-  }
-  if (!data?.answer || typeof data.answer !== 'string') throw new Error('لم يصل شرح صالح من الخدمة.');
-  return { answer: data.answer };
+  if (error) throw new AiExplainError((await edgeFailure(error)).code);
+  if (data?.error) throw new AiExplainError(typeof data.error === 'string' ? data.error : 'internal_error');
+  if (typeof data?.answer !== 'string' || !data.answer.trim()) throw new AiExplainError('provider_invalid_response');
+  return { answer: data.answer.trim() };
 }

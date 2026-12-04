@@ -4,6 +4,7 @@ import { useAsync } from "../../lib/useAsync";
 import { useAuth } from "../../lib/auth";
 import MedicalExplanation from "./MedicalExplanation";
 import QuestionImages from "./QuestionImages";
+import { ActionButton, Notice } from "../admin/ui";
 export default function QuestionDetails({
   questionId,
 }: {
@@ -24,6 +25,7 @@ export default function QuestionDetails({
   return (
     <div ref={ref} className="min-h-px space-y-4">
       <QuestionImages questionId={questionId} kind="explanation" />
+      {data.error && <Notice tone="warning">تعذّر تحميل تفاصيل الشرح. <ActionButton size="sm" onClick={data.reload}>إعادة المحاولة</ActionButton></Notice>}
       {data.data?.option_rationales.some(Boolean) && (
         <section className="space-y-3">
           <h3 className="text-sm font-semibold">تفسير الخيارات</h3>

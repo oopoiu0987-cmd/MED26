@@ -6,11 +6,11 @@ import {
   aiRequest,
   aiSourceUrl,
   uploadAiPdf,
-  removeAiPdf,
   approveAiQuestions,
   saveAiReview,
   aiExplanation,
   duplicateIndices,
+  reviewShape,
   AiRequestError,
   type AiStatus,
   type ReviewQuestion,
@@ -50,8 +50,8 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
       .then((r) => {
         if (mounted.current) setJobs(r.jobs);
       })
-      .catch(() => {
-        if (mounted.current) setError('تعذّر تحميل المهام السابقة. تحقق من نشر الخدمة وإعداداتها.');
+      .catch((e: unknown) => {
+        if (mounted.current) showError(e);
       });
     return () => {
       mounted.current = false;
@@ -64,19 +64,27 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
     return () => clearTimeout(timer);
   }, [wait]);
   const apply = (next: AiStatus) => {
+    if (status?.job.id !== next.job.id) setSourceUrl(null);
+    setSaved(false);
     setStatus(next);
     setRetryBlocked(Boolean(next.job.retryLimitReached));
-    if (next.job.retryLimitReached) setWait(0);
-    else if (next.job.retryAfter) setWait(next.job.retryAfter);
-    if (next.job.error) setError(new AiRequestError(next.job.error).message);
-    if (next.job.status === 'complete')
-      setReview(next.job.review ?? next.questions.map((q) => ({ ...q, selected: false, reviewed: false })));
+    setWait(next.job.retryLimitReached ? 0 : next.job.retryAfter ?? 0);
+    setError(next.job.error ? new AiRequestError(next.job.error).message : null);
+    if (next.job.status === 'complete') {
+      const persisted = next.job.review;
+      if (persisted && (!Array.isArray(persisted) || !persisted.every(reviewShape))) {
+        setError('المراجعة المحفوظة القديمة غير صالحة للعرض. لم تُحذف؛ عُرضت النتائج الأصلية لتراجعها من جديد.');
+        setReview(next.questions.map(q => ({ ...q, selected: false, reviewed: false })));
+      } else setReview(persisted ?? next.questions.map(q => ({ ...q, selected: false, reviewed: false })));
+    } else setReview([]);
   };
   const showError = (e: unknown) => {
     setError(e instanceof Error ? e.message : 'تعذّر إتمام الطلب.');
     if (e instanceof AiRequestError) {
-      setWait(e.retryAfter);
-      if (['retry_limit', 'recovery_limit'].includes(e.code)) setRetryBlocked(true);
+      if (['retry_limit', 'recovery_limit'].includes(e.code)) {
+        setRetryBlocked(true);
+        setWait(0);
+      } else setWait(v => Math.max(v, e.retryAfter));
     }
   };
   const run = async (id: string) => {
@@ -99,11 +107,12 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
     } catch (e) {
       if (mounted.current) {
         try {
-          apply(await aiRequest<AiStatus>({ action: 'status', jobId: id }));
+          const next = await aiRequest<AiStatus>({ action: 'status', jobId: id });
+          if (mounted.current) apply(next);
         } catch {
           /* Keep original failure. */
         }
-        showError(e);
+        if (mounted.current) showError(e);
       }
     } finally {
       active.current = false;
@@ -131,12 +140,12 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
         privacyAccepted: consent,
       });
       apply(next);
-      // A duplicate upload is unnecessary once the server resumes the original content job.
-      if (uploaded && next.job.status === 'imported') await removeAiPdf(uploaded);
+      // The server cleans up confirmed duplicate uploads using the canonical job path.
       // Processing begins only after the admin sees the actual page coverage.
     } catch (e) {
       showError(e);
-      if (uploaded) await removeAiPdf(uploaded);
+      // A lost response may follow a committed job. Deleting its PDF would destroy recovery.
+      if (uploaded) setError(current => `${current ?? 'تعذّر تأكيد إنشاء المهمة.'} لم يُحذف PDF حفاظاً على أي مهمة محفوظة؛ أعد فتح النافذة وتحقق من المهام السابقة قبل البدء مجدداً.`);
     } finally {
       setBusy(false);
     }
@@ -445,7 +454,7 @@ export default function AiImportModal({ bankId, pdfPath, published, existing, on
                   >
                     إيقاف بعد الدفعة الحالية
                   </ActionButton>
-                  <ActionButton variant="danger" disabled={busy} onClick={cancel}>
+                  <ActionButton variant="danger" disabled={busy || running} onClick={cancel}>
                     إلغاء المهمة
                   </ActionButton>
                 </div>

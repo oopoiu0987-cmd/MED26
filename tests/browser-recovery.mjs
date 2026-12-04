@@ -1,7 +1,7 @@
-import { chromium } from '../work/tools/node_modules/playwright/index.mjs';
+import { chromium, APP_BASE } from './playwright-runtime.mjs';
 import assert from 'node:assert/strict';
 const browser = await chromium.launch({
-  executablePath: '/usr/bin/chromium',
+  executablePath: process.env.MED26_CHROMIUM || '/usr/bin/chromium',
   headless: true,
   args: ['--no-sandbox'],
 });
@@ -26,6 +26,7 @@ try {
     questions: [],
     warnings: [],
   };
+  await page.route('https://**/*', (route) => route.abort());
   await page.route('http://127.0.0.1:54321/**', async (route) => {
     const body = route.request().postDataJSON();
     if (body.action === 'list') {
@@ -59,7 +60,7 @@ try {
       },
     });
   });
-  await page.goto('http://localhost:5174/tests/fixtures/ai-import.html');
+  await page.goto(`${APP_BASE}/tests/fixtures/ai-import.html`);
   await page
     .getByRole('checkbox', { name: 'أوافق على إرسال الملف وأتعهد بمراجعة الدقة العلمية والإجابات.' })
     .check();

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, type LinkProps } from 'react-router-dom';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 type Variant = 'primary' | 'secondary' | 'ghost';
@@ -21,15 +21,16 @@ interface CommonProps {
 }
 
 type ButtonProps = CommonProps & ButtonHTMLAttributes<HTMLButtonElement> & { to?: undefined };
-type LinkButtonProps = CommonProps & { to: string; disabled?: false };
+type LinkButtonProps = CommonProps & Omit<LinkProps, 'to' | 'className' | 'children'> & { to: string; disabled?: false };
 
 export default function Button(props: ButtonProps | LinkButtonProps) {
   const { variant = 'primary', className = '', children } = props;
   const classes = `${base} ${sizes} ${variants[variant]} ${className}`;
 
   if ('to' in props && props.to !== undefined) {
+    const { variant: _v, className: _c, children: _ch, disabled: _d, ...linkProps } = props as LinkButtonProps;
     return (
-      <Link to={props.to} className={classes}>
+      <Link {...linkProps} className={classes}>
         {children}
       </Link>
     );

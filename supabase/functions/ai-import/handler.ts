@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { PDFDocument } from 'npm:pdf-lib@1.17.1';
+import { clearModelCache, discoverModels, finalText, generationConfig, ProviderError } from './provider.ts';
 import {
   LIMITS,
   importCorsPolicy,
@@ -37,8 +38,6 @@ const corsPolicy = importCorsPolicy({
   previewOrigins: Deno.env.get('AI_IMPORT_ALLOWED_PREVIEW_ORIGINS'),
 });
 const allowedOrigins = corsPolicy.origins;
-// Use stable Gemini API model names and fall back only when a model is unavailable.
-const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 
 function dbError(error: { message: string; details?: string; code?: string } | null) {
   if (!error) return;
@@ -204,6 +203,7 @@ async function process(user: string, id: string, deadline = Date.now() + 125000)
   if (job.status !== 'pending') return await status(user, id);
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) throw new ImportError('server_configuration', 503);
+  const [model] = await discoverModels(key);
   const claim = await rpc('ai_import_claim_v2', { p_user: user, p_job: id });
   let providerSignal: AbortSignal | null = null;
   let stage = 'pdf';
@@ -249,12 +249,9 @@ async function process(user: string, id: string, deadline = Date.now() + 125000)
     if (timeoutMs < 5000) throw new ImportError('request_budget_exhausted', 504, 60);
     providerSignal = AbortSignal.timeout(timeoutMs);
     stage = 'provider';
-    let model = models[0];
-    let response: Response | null = null;
-    for (const candidate of models) {
-      model = candidate;
-      response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    // Exactly one generation per DB claim; a provider outage must not multiply quota/costs.
+    const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model.name}:generateContent`,
         {
           method: 'POST',
           signal: providerSignal,
@@ -266,14 +263,14 @@ async function process(user: string, id: string, deadline = Date.now() + 125000)
             ],
             generationConfig: {
               temperature: 0.1,
-              maxOutputTokens: 16000,
+              ...generationConfig(model, 16000),
               responseMimeType: 'application/json',
               responseJsonSchema: OUTPUT_SCHEMA,
             },
           }),
         },
       ).catch((e: unknown) => {
-        console.info(JSON.stringify(geminiDiagnostic(null, model, null)));
+        console.info(JSON.stringify(geminiDiagnostic(null, model.name, null)));
         const timedOut = providerSignal?.aborted || (e instanceof Error && e.name === 'TimeoutError');
         throw new ImportError(
           timedOut ? 'provider_timeout' : 'provider_network_error',
@@ -281,10 +278,6 @@ async function process(user: string, id: string, deadline = Date.now() + 125000)
           60,
         );
       });
-      if (response.ok || response.status === 429) break;
-      if (response.status !== 404 && response.status !== 500 && response.status !== 502 && response.status !== 503) break;
-    }
-    if (!response) throw new ImportError('provider_unavailable', 503, 60);
     let providerError: unknown = null;
     if (!response.ok) {
       try {
@@ -293,7 +286,11 @@ async function process(user: string, id: string, deadline = Date.now() + 125000)
         /* Never log raw response/errors. */
       }
     }
-    console.info(JSON.stringify(geminiDiagnostic(response.status, model, providerError)));
+    console.info(JSON.stringify(geminiDiagnostic(response.status, model.name, providerError)));
+    if (response.status === 404) {
+      clearModelCache();
+      throw new ImportError('model_unavailable', 503, 60);
+    }
     if (response.status === 429 || response.status >= 500) {
       const seconds = Number(response.headers.get('retry-after'));
       await response.body?.cancel().catch(() => {});
@@ -308,22 +305,10 @@ async function process(user: string, id: string, deadline = Date.now() + 125000)
       throw new ImportError('provider_rejected', 502);
     }
     const raw = await boundedJson(response, 1024 * 1024, 'provider');
-    if (!record(raw) || !Array.isArray(raw.candidates) || raw.candidates.length !== 1)
-      throw new ImportError('incomplete_output', 422);
-    const candidate = raw.candidates[0];
-    if (
-      !record(candidate) ||
-      candidate.finishReason !== 'STOP' ||
-      !record(candidate.content) ||
-      !Array.isArray(candidate.content.parts)
-    )
-      throw new ImportError('incomplete_output', 422);
-    const parts = candidate.content.parts.filter((p: unknown) => record(p) && p.thought !== true);
-    if (parts.length !== 1 || typeof parts[0].text !== 'string')
-      throw new ImportError('incomplete_output', 422);
+    const text = finalText(raw);
     let parsed: unknown;
     try {
-      parsed = JSON.parse(parts[0].text);
+      parsed = JSON.parse(text);
     } catch {
       throw new ImportError('invalid_output', 422);
     }
@@ -344,6 +329,8 @@ async function process(user: string, id: string, deadline = Date.now() + 125000)
         ? new ImportError('persistence_error', 503, 60)
         : stage === 'provider' && providerSignal?.aborted
           ? new ImportError('provider_timeout', 504, 60)
+          : e instanceof ProviderError
+            ? new ImportError(e.code, e.status, e.retryAfter)
           : e instanceof ImportError
             ? e
             : new ImportError(
@@ -480,7 +467,8 @@ export async function handler(req: Request): Promise<Response> {
     throw new ImportError('invalid_request');
   } catch (e) {
     // Intentionally never log exceptions: provider/SDK errors may embed private data.
-    const error = e instanceof ImportError ? e : new ImportError('internal_error', 500);
+    const error = e instanceof ImportError ? e : e instanceof ProviderError
+      ? new ImportError(e.code, e.status, e.retryAfter) : new ImportError('internal_error', 500);
     if (error.retryAfter) headers['Retry-After'] = String(error.retryAfter);
     return reply({ error: error.code, retryAfter: error.retryAfter }, error.status);
   }

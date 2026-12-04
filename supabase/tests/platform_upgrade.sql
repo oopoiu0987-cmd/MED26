@@ -124,7 +124,7 @@ set local role authenticated;
 do $$ begin
  assert (select count(*) from public.profiles)=1,'admin can read student directory';
  assert (select count(*) from public.question_media)=3,'staff cannot preview drafts';
- assert (select count(*) from public.activity_log)>0,'audit missing';
+ assert (select count(*) from public.activity_log)=0,'admin can read owner-only audit log directly';
  perform public.archive_questions(array['90000000-0000-0000-0000-000000000040'::uuid],true);
  perform set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000003',true);
  assert (select count(*) from public.progress)=1,'archiving removed progress';

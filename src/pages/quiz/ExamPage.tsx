@@ -1,4 +1,4 @@
-import { examOptions } from "../../lib/examRules";
+import { examBankIds, examConfiguration, examOptions, ExamSaveQueue } from "../../lib/examRules";
 import { platformClient } from "../../lib/platform";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -13,6 +13,7 @@ import { ActionButton, LoadingBlock, Notice } from "../../components/admin/ui";
 import { getBank } from "../../lib/catalog";
 import { useAuth } from "../../lib/auth";
 import { describeError, UserError } from "../../lib/errors";
+import { getGuestProgress, recordGuestExamResult, toggleGuestBookmark } from "../../lib/guestProgress";
 import {
   clearGuestExam,
   loadGuestExam,
@@ -28,6 +29,9 @@ import {
   startExam,
   startCustomExam,
   abandonOpenExam,
+  addBookmark,
+  removeBookmark,
+  loadRegisteredBookmarks,
   type PublicQuestion,
   type ScoredResult,
 } from "../../lib/quiz";
@@ -54,8 +58,15 @@ function formatTime(ms: number): string {
  */
 export default function ExamPage() {
   const { bankId = "" } = useParams();
+  const { user } = useAuth();
   const [search] = useSearchParams();
-  const config = search.toString();
+  return <ExamSessionPage key={`${bankId}|${user?.id ?? "guest"}|${examConfiguration(search.toString())}`} />;
+}
+
+function ExamSessionPage() {
+  const { bankId = "" } = useParams();
+  const [search] = useSearchParams();
+  const config = examConfiguration(search.toString());
   const { ready, user } = useAuth();
   const userId = user?.id ?? null;
   const bank = useAsync(() => getBank(bankId), bankId);
@@ -75,12 +86,32 @@ export default function ExamPage() {
   const [run, setRun] = useState(0);
   const [flags, setFlags] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
-  const saveQueue = useRef<Promise<void>>(Promise.resolve());
-  const saveFailed = useRef(false);
+  const [bookmarks, setBookmarks] = useState<Set<string>>(new Set());
+  const [bookmarkBusy, setBookmarkBusy] = useState(false);
+  const [bookmarksLoading, setBookmarksLoading] = useState(true);
+  const bookmarkLock = useRef(false);
+  const saveQueue = useRef(new ExamSaveQueue());
+  const flagLock = useRef(false);
+  const [flagBusy, setFlagBusy] = useState(false);
   const submitting = useRef(false);
   const autoSubmitted = useRef(false);
   // "البدء من جديد" links arrive with ?restart=1. The flag is consumed by the first load only.
   const restartOnce = useRef(useRestartParam());
+
+  useEffect(() => {
+    let active = true;
+    setBookmarksLoading(true);
+    if (!userId) {
+      setBookmarks(new Set(getGuestProgress().bookmarks));
+      setBookmarksLoading(false);
+    } else if (questions.length) {
+      void Promise.all([...new Set(questions.map((q) => q.bankId))].map(loadRegisteredBookmarks))
+        .then((sets) => { if (active) setBookmarks(new Set(sets.flatMap((set) => [...set]))); })
+        .catch((e) => { if (active) setError(describeError(e)); })
+        .finally(() => { if (active) setBookmarksLoading(false); });
+    }
+    return () => { active = false; };
+  }, [questions, userId]);
 
   // Load or resume the exam.
   useEffect(() => {
@@ -92,7 +123,9 @@ export default function ExamPage() {
     setResult(null);
     setSaveError(null);
     setCurrent(0);
-    saveFailed.current = false;
+    setConfirmOpen(false);
+    setSaving(false);
+    saveQueue.current = new ExamSaveQueue();
 
     const fail = (e: unknown) => {
       console.error(e);
@@ -104,15 +137,13 @@ export default function ExamPage() {
     (async () => {
       try {
         if (userId) {
-          const options = new URLSearchParams(config);
           const parsed = examOptions(config);
-          const bankIds = (options.get("banks") ?? bankId)
-            .split(",")
-            .slice(0, 100);
+          const bankIds = examBankIds(config, bankId);
           if (restartOnce.current) {
             restartOnce.current = false;
             // Closes the open attempt in this bank; it stays in history.
             await abandonOpenExam(bankIds[0]);
+            if (!active) return;
           }
           const s = config
             ? await startCustomExam(
@@ -149,6 +180,7 @@ export default function ExamPage() {
           if (saved.timeLimitSeconds > 0 && Date.now() >= end) {
             // Time ran out while the guest was away: score what was saved.
             const r = await scoreGuestExam(saved.questionIds, saved.answers);
+            recordGuestExamResult(r.items);
             clearGuestExam(bankId);
             if (!active) return;
             setResult(r);
@@ -157,6 +189,9 @@ export default function ExamPage() {
           }
           const qs = await listPublicQuestionsByIds(saved.questionIds);
           if (!active) return;
+          if (qs.length !== saved.questionIds.length || qs.some((q) => saved.answers[q.id] !== undefined && saved.answers[q.id] >= q.choices.length)) {
+            throw new UserError("تغيّر محتوى الامتحان المحفوظ أو لم يعد متاحاً. لم تُحذف إجاباتك؛ يمكنك العودة إلى البنك والبدء من جديد.");
+          }
           setAttemptId(null);
           setGuestDraft(saved);
           setQuestions(qs);
@@ -168,11 +203,8 @@ export default function ExamPage() {
           return;
         }
 
-        const options = new URLSearchParams(config);
         const parsed = examOptions(config);
-        const bankIds = (options.get("banks") ?? bankId)
-          .split(",")
-          .slice(0, 100);
+        const bankIds = examBankIds(config, bankId);
         let qs = (await Promise.all(bankIds.map(listPublicQuestions))).flat();
         if (config && parsed.random) {
           for (let i = qs.length - 1; i > 0; i--) {
@@ -225,9 +257,10 @@ export default function ExamPage() {
   const submit = useCallback(async () => {
     if (submitting.current) return;
     submitting.current = true;
-    await saveQueue.current;
-    if (saveFailed.current) {
+    await saveQueue.current.flush();
+    if (saveQueue.current.hasFailures) {
       submitting.current = false;
+      setConfirmOpen(false);
       setError("تعذّر حفظ بعض الإجابات. أعد حفظها قبل التسليم.");
       return;
     }
@@ -241,7 +274,10 @@ export default function ExamPage() {
             guestDraft?.questionIds ?? questions.map((q) => q.id),
             answers,
           );
-      if (!attemptId) clearGuestExam(bankId);
+      if (!attemptId) {
+        recordGuestExamResult(r.items);
+        clearGuestExam(bankId);
+      }
       setResult(r);
       setPhase("done");
     } catch (e) {
@@ -277,24 +313,26 @@ export default function ExamPage() {
     }
   }, [phase, deadline, remainingMs, submit]);
 
+  const persistAnswer = async (qid: string, selected: number) => {
+    if (!attemptId) return;
+    const queue = saveQueue.current;
+    setSaving(true);
+    try {
+      await queue.enqueue(qid, () => saveExamAnswer(attemptId, qid, selected));
+      if (!queue.hasFailures) setSaveError(null);
+    } catch (e) {
+      setSaveError(describeError(e));
+    } finally {
+      setSaving(queue.pending > 0);
+    }
+  };
+
   const choose = async (qid: string, i: number) => {
-    if (phase !== "active") return;
+    if (phase !== "active" || submitting.current || saveQueue.current.pending > 0 || (deadline > 0 && Date.now() >= deadline)) return;
     const next = { ...answers, [qid]: i };
     setAnswers(next);
-    setSaveError(null);
     if (attemptId) {
-      setSaving(true);
-      saveQueue.current = saveQueue.current
-        .then(async () => {
-          try {
-            await saveExamAnswer(attemptId, qid, i);
-          } catch (e) {
-            saveFailed.current = true;
-            setSaveError(describeError(e));
-          }
-        })
-        .finally(() => setSaving(false));
-      await saveQueue.current;
+      await persistAnswer(qid, i);
     } else if (guestDraft) {
       const draft = { ...guestDraft, answers: next };
       setGuestDraft(draft);
@@ -410,18 +448,8 @@ export default function ExamPage() {
           <ActionButton
             disabled={saving}
             onClick={async () => {
-              if (!attemptId) return;
-              setSaving(true);
-              try {
-                for (const [qid, value] of Object.entries(answers))
-                  await saveExamAnswer(attemptId, qid, value);
-                saveFailed.current = false;
-                setSaveError(null);
-              } catch (e) {
-                setSaveError(describeError(e));
-              } finally {
-                setSaving(false);
-              }
+              if (!attemptId || submitting.current || saveQueue.current.pending > 0) return;
+              await Promise.all(Object.entries(answers).map(([qid, value]) => persistAnswer(qid, value)));
             }}
           >
             إعادة حفظ الإجابات
@@ -442,6 +470,25 @@ export default function ExamPage() {
               selected={answers[q.id] ?? null}
               result={null}
               showFeedback={false}
+              bookmarked={bookmarks.has(q.id)}
+              onBookmark={bookmarkBusy || bookmarksLoading ? undefined : async () => {
+                if (bookmarkLock.current) return;
+                bookmarkLock.current = true;
+                setBookmarkBusy(true);
+                try {
+                  let on = !bookmarks.has(q.id);
+                  if (userId) {
+                    if (on) await addBookmark(userId, q.id);
+                    else await removeBookmark(userId, q.id);
+                  } else on = toggleGuestBookmark(q.id);
+                  setBookmarks((previous) => {
+                    const next = new Set(previous);
+                    if (on) next.add(q.id); else next.delete(q.id);
+                    return next;
+                  });
+                } catch (e) { setError(describeError(e)); }
+                finally { bookmarkLock.current = false; setBookmarkBusy(false); }
+              }}
               onChoose={(i) => choose(q.id, i)}
               disabled={
                 submitting.current ||
@@ -454,8 +501,11 @@ export default function ExamPage() {
           {q && (
             <ActionButton
               aria-pressed={flags.has(q.id)}
-              disabled={saving}
+              disabled={saving || flagBusy || submitting.current || (deadline > 0 && remainingMs === 0)}
               onClick={async () => {
+                if (flagLock.current || submitting.current) return;
+                flagLock.current = true;
+                setFlagBusy(true);
                 const next = new Set(flags);
                 if (next.has(q.id)) next.delete(q.id);
                 else next.add(q.id);
@@ -478,6 +528,9 @@ export default function ExamPage() {
                   setFlags(next);
                 } catch (e) {
                   setError(describeError(e));
+                } finally {
+                  flagLock.current = false;
+                  setFlagBusy(false);
                 }
               }}
             >

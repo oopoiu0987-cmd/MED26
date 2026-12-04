@@ -114,32 +114,50 @@ const toScored = (v: {
   items: (v.items ?? []).map(toItem),
 });
 
+const PAGE_SIZE = 500;
+
+/** PostgREST caps rows per response; banks may contain more than that cap. */
+async function allRows<T>(load: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const { data, error } = await load(offset, offset + PAGE_SIZE - 1);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE_SIZE) return rows;
+  }
+}
+
 /** Public columns only. The answer columns are not granted to clients. */
 export async function listPublicQuestions(
   bankId: string,
 ): Promise<PublicQuestion[]> {
-  const { data, error } = await client()
+  const rows = await allRows<RawQuestion>((from, to) => client()
     .from("questions")
     .select("id, bank_id, position, body, choices")
     .eq("bank_id", bankId)
     .order("position")
-    .order("created_at");
-  if (error) throw error;
-  return ((data ?? []) as RawQuestion[]).map(toQuestion);
+    .order("created_at")
+    .order("id")
+    .range(from, to));
+  return rows.map(toQuestion);
 }
 
 export async function listPublicQuestionsByIds(
   ids: string[],
 ): Promise<PublicQuestion[]> {
   if (ids.length === 0) return [];
-  const { data, error } = await client()
-    .from("questions")
-    .select("id, bank_id, position, body, choices")
-    .in("id", ids);
-  if (error) throw error;
-  const byId = new Map(
-    ((data ?? []) as RawQuestion[]).map((r) => [r.id, toQuestion(r)]),
-  );
+  const byId = new Map<string, PublicQuestion>();
+  // Avoid URL limits when resuming a 1000-question guest draft.
+  const unique = [...new Set(ids)];
+  for (let offset = 0; offset < unique.length; offset += 100) {
+    const { data, error } = await client()
+      .from("questions")
+      .select("id, bank_id, position, body, choices")
+      .in("id", unique.slice(offset, offset + 100))
+      .limit(100);
+    if (error) throw error;
+    for (const row of (data ?? []) as RawQuestion[]) byId.set(row.id, toQuestion(row));
+  }
   return ids
     .map((id) => byId.get(id))
     .filter((q): q is PublicQuestion => Boolean(q));
@@ -245,16 +263,16 @@ export async function getDeepDive(bankId: string): Promise<ResultItem[]> {
 export async function loadRegisteredProgress(
   bankId: string,
 ): Promise<Map<string, { selected: number; isCorrect: boolean }>> {
-  const { data, error } = await client()
-    .from("progress")
-    .select("question_id, selected_index, is_correct, questions!inner(bank_id)")
-    .eq("questions.bank_id", bankId);
-  if (error) throw error;
-  const rows = (data ?? []) as {
+  const rows = await allRows<{
     question_id: string;
     selected_index: number;
     is_correct: boolean;
-  }[];
+  }>((from, to) => client()
+    .from("progress")
+    .select("question_id, selected_index, is_correct, questions!inner(bank_id)")
+    .eq("questions.bank_id", bankId)
+    .order("question_id")
+    .range(from, to));
   return new Map(
     rows.map((r) => [
       r.question_id,
@@ -266,14 +284,13 @@ export async function loadRegisteredProgress(
 export async function loadRegisteredBookmarks(
   bankId: string,
 ): Promise<Set<string>> {
-  const { data, error } = await client()
+  const rows = await allRows<{ question_id: string }>((from, to) => client()
     .from("bookmarks")
     .select("question_id, questions!inner(bank_id)")
-    .eq("questions.bank_id", bankId);
-  if (error) throw error;
-  return new Set(
-    ((data ?? []) as { question_id: string }[]).map((r) => r.question_id),
-  );
+    .eq("questions.bank_id", bankId)
+    .order("question_id")
+    .range(from, to));
+  return new Set(rows.map((r) => r.question_id));
 }
 
 export async function addBookmark(
@@ -282,7 +299,7 @@ export async function addBookmark(
 ): Promise<void> {
   const { error } = await client()
     .from("bookmarks")
-    .insert({ user_id: userId, question_id: questionId });
+    .upsert({ user_id: userId, question_id: questionId }, { onConflict: "user_id,question_id", ignoreDuplicates: true });
   if (error) throw error;
   recordStudentActivity("bookmark_add", "questions", questionId);
 }

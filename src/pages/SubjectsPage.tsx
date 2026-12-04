@@ -3,21 +3,22 @@ import ContentCard from '../components/ContentCard';
 import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import SkeletonList from '../components/SkeletonList';
+import { ActionButton } from '../components/admin/ui';
 import { listSubjects } from '../lib/catalog';
 import { useAsync } from '../lib/useAsync';
 
 export default function SubjectsPage() {
-  const { data, loading, error } = useAsync(listSubjects, 'subjects');
+  const { data, loading, error, reload } = useAsync(listSubjects, 'subjects');
 
   return (
     <>
       <p className="eyebrow mb-4">مكتبتك الدراسية</p>
-      <PageHeader title="مساحتك للتعلّم" description="اختر مادة للاطلاع على دروسها وبنوك أسئلتها." />
+      <PageHeader title="مساحتك للتعلّم" description="اختر مادة للاطلاع على دروسها وبنوك أسئلتها. هذه القائمة تعرض جميع المواد المنشورة؛ اختيار السنة أو المديول لا يرشّحها تلقائيًا." />
 
       {loading && <SkeletonList />}
 
       {error && (
-        <EmptyState title="تعذّر تحميل المواد" description="حدث خطأ أثناء تحميل المحتوى. حاول مرة أخرى لاحقاً." />
+        <EmptyState title="تعذّر تحميل المواد" description="تحقق من الاتصال وأعد المحاولة." action={<ActionButton onClick={reload}>إعادة المحاولة</ActionButton>} />
       )}
 
       {!loading && !error && data && data.length === 0 && (

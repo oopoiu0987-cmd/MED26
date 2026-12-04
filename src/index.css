@@ -24,7 +24,7 @@
   --muted: 166 157 185;
   --border: 53 45 69;
   --accent: 185 171 239;
-  --accent-fg: 255 255 255;
+  --accent-fg: 32 27 47;
   --gold: 185 171 239;
   --secondary: 185 171 239;
   --accent-end: 120 100 216;
@@ -64,8 +64,6 @@
   button, a { touch-action: manipulation; }
   button { backdrop-filter: blur(12px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .18); }
   button:disabled { transform: none; }
-  .bg-accent { background-color: #7864D8; color: #fff; }
-  :root:not(.dark) .bg-accent { background-color: #654DBA; }
 }
 @layer components {
   .eyebrow { color: rgb(var(--gold)); font-size: .7rem; font-weight: 500; letter-spacing: .08em; }
@@ -126,6 +124,9 @@
   .onboarding-open-label { position: absolute; z-index: 1; inset-inline-end: 24px; bottom: 25px; color: rgb(var(--accent)); font-size: .85rem; font-weight: 700; }
   .glass-control { border: 1px solid rgb(var(--border) / .8); background: rgb(var(--surface) / .58); box-shadow: 0 8px 24px rgb(var(--fg) / .06), inset 0 1px 0 rgb(255 255 255 / .55); backdrop-filter: blur(16px); transition: border-color .2s ease, background .2s ease, transform .2s ease, box-shadow .2s ease; }
   .glass-control:hover, .glass-control:focus-visible { border-color: rgb(var(--accent) / .65); background: rgb(var(--accent) / .10); box-shadow: 0 12px 28px rgb(var(--accent) / .13), inset 0 1px 0 rgb(255 255 255 / .7); }
+  /* Selected glass controls retain their selected background on hover/focus. */
+  .glass-control.bg-accent, .glass-control.bg-accent:hover, .glass-control.bg-accent:focus-visible { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); border-color: rgb(var(--accent)); }
+  .glass-control[class~="bg-accent/15"], .glass-control[class~="bg-accent/15"]:hover, .glass-control[class~="bg-accent/15"]:focus-visible { background: rgb(var(--accent) / .15); }
   @media (max-width: 639px) { .onboarding-card { min-height: 160px; padding: 20px; border-radius: 23px; } .onboarding-module-card { min-height: 210px; } .onboarding-watermark { inset-inline: -25%; top: 230px; width: 150%; opacity: .045; } }
 }
 

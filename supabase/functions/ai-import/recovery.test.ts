@@ -85,6 +85,9 @@ Deno.test(
         }
         return json(true);
       }
+      if (path === '/v1beta/models') return json({ models: [
+        { name: 'models/gemini-3.6-flash', supportedGenerationMethods: ['generateContent'] },
+      ] });
       if (req.url.startsWith('https://generativelanguage.googleapis.com/')) {
         providerCalls++;
         if (providerCalls === 1) throw new DOMException('simulated delay', 'TimeoutError');

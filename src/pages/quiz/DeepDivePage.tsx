@@ -13,6 +13,8 @@ import { getBank } from "../../lib/catalog";
 import { useLearning } from "../../lib/learning";
 import { getDeepDive } from "../../lib/quiz";
 import { useAsync } from "../../lib/useAsync";
+import { useRestartParam } from "../../lib/useRestartParam";
+import { useAction } from "../../lib/useAction";
 
 /** Deep Dive: every question with its answer and explanation. Requires sign-in. */
 export default function DeepDivePage() {
@@ -24,6 +26,8 @@ export default function DeepDivePage() {
     `${bankId}|${user?.id ?? "guest"}`,
   );
   const learning = useLearning(bankId);
+  const act = useAction();
+  useRestartParam();
 
   const crumbs = [
     { label: "الرئيسية", to: "/" },
@@ -75,6 +79,7 @@ export default function DeepDivePage() {
       {(items.loading || learning.loading) && <LoadingBlock />}
       {items.error && <Notice tone="error">تعذّر تحميل المحتوى.</Notice>}
       {learning.error && <Notice tone="error">{learning.error}</Notice>}
+      {act.error && <Notice tone="error">{act.error}</Notice>}
 
       {items.data && items.data.length === 0 && (
         <EmptyState
@@ -105,12 +110,9 @@ export default function DeepDivePage() {
                 <ActionButton
                   size="sm"
                   variant="secondary"
+                  disabled={act.busy || learning.loading}
                   aria-pressed={learning.bookmarks.has(item.questionId)}
-                  onClick={() =>
-                    learning
-                      .toggleBookmark(item.questionId)
-                      .catch(() => undefined)
-                  }
+                  onClick={() => act.run(async () => { await learning.toggleBookmark(item.questionId); return true; })}
                 >
                   {learning.bookmarks.has(item.questionId)
                     ? "★ محفوظ"
@@ -134,8 +136,6 @@ export default function DeepDivePage() {
                     <span dir="auto" className="medical-copy flex-1">
                       {choice}
                     </span>
-                    <QuestionDetails questionId={item.questionId} />
-                    <QuestionTools questionId={item.questionId} />
                   </li>
                 ))}
               </ul>

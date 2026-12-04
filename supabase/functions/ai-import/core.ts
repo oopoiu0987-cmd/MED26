@@ -1,4 +1,5 @@
 // Pure, runtime-independent validation. No credentials, network, or document logging.
+import { providerDiagnostic } from './provider.ts';
 export const LIMITS = {
   bytes: 20 * 1024 * 1024,
   pages: 100,
@@ -38,6 +39,21 @@ export class ImportError extends Error {
 }
 export const record = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
+export function reviewShape(v: unknown): v is AiQuestion & { selected: boolean; reviewed: boolean } {
+  if (!record(v) || !Array.isArray(v.choices) || !Array.isArray(v.distractors) ||
+    v.choices.length > 10 || v.choices.length !== v.distractors.length ||
+    !v.choices.every(c => typeof c === 'string' && c.length <= 1000) ||
+    !v.distractors.every(c => typeof c === 'string' && c.length <= 500)) return false;
+  for (const [field, max] of [['body', 5000], ['explanation', 2500], ['highYield', 500],
+    ['warning', 500], ['answerEvidence', 500]] as const) {
+    if (typeof v[field] !== 'string' || v[field].length > max) return false;
+  }
+  return typeof v.selected === 'boolean' && typeof v.reviewed === 'boolean' &&
+    typeof v.imageDependent === 'boolean' && typeof v.sourcePage === 'number' &&
+    Number.isInteger(v.sourcePage) && v.sourcePage >= 1 && v.sourcePage <= 100 &&
+    (v.correctIndex === null || (typeof v.correctIndex === 'number' && Number.isInteger(v.correctIndex) &&
+      v.correctIndex >= 0 && v.correctIndex <= 9));
+}
 export function textField(v: unknown, max: number, empty = false): string {
   if (typeof v !== 'string' || v.length > max || (!empty && !v.trim()))
     throw new ImportError('invalid_output', 422);
@@ -211,35 +227,7 @@ export function prompt(mode: Mode, start: number, end: number, count: number, ke
 
 /** Log only controlled classifications; provider messages/details can echo private input. */
 export function geminiDiagnostic(httpStatus: number | null, model: string, payload: unknown) {
-  const reasons: Record<string, string> = {
-    INVALID_ARGUMENT: 'invalid_request',
-    UNAUTHENTICATED: 'authentication_failed',
-    PERMISSION_DENIED: 'permission_denied',
-    NOT_FOUND: 'model_not_found',
-    RESOURCE_EXHAUSTED: 'quota_or_capacity',
-    DEADLINE_EXCEEDED: 'timeout',
-    INTERNAL: 'provider_internal',
-    UNAVAILABLE: 'provider_unavailable',
-    CANCELLED: 'cancelled',
-  };
-  const error = record(payload) && record(payload.error) ? payload.error : {};
-  const status =
-    typeof error.status === 'string' && Object.prototype.hasOwnProperty.call(reasons, error.status)
-      ? error.status
-      : null;
-  return {
-    event: 'gemini_request',
-    httpStatus,
-    model: model === 'gemini-3.6-flash' ? model : 'unknown',
-    providerStatus: status ?? (httpStatus === 200 ? 'OK' : 'UNKNOWN'),
-    reason: status
-      ? reasons[status]
-      : httpStatus === 200
-        ? 'none'
-        : httpStatus === null
-          ? 'timeout_or_network'
-          : 'unclassified_provider_error',
-  };
+  return providerDiagnostic(httpStatus, model, payload);
 }
 
 /** Exhausted retries need explicit bounded recovery, never a misleading countdown. */
@@ -263,8 +251,7 @@ export function retryCountdown(code: string, seconds: number) {
 export function importCorsPolicy(config: {
   mode?: string; supabaseUrl?: string; stagingRef?: string; productionRef?: string; previewOrigins?: string;
 }): { valid: boolean; origins: string[] } {
-  const production = ['https://poetic-daffodil-d1058f.netlify.app',
-    'https://deploy-preview-3--poetic-daffodil-d1058f.netlify.app'];
+  const production = ['https://oopoiu0987-cmd.github.io', 'https://poetic-daffodil-d1058f.netlify.app'];
   if (!config.mode || config.mode === 'production') return { valid: true, origins: production };
   const denied = { valid: false, origins: [] as string[] };
   if (config.mode !== 'staging' || !config.stagingRef || !config.productionRef ||

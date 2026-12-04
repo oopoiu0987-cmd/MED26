@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { examOptions } from "./examRules.ts";
+import { examBankIds, examConfiguration, examOptions, ExamSaveQueue } from "./examRules.ts";
 import { loadGuestExam, saveGuestExam, clearGuestExam } from "./guestExam.ts";
+import { getGuestProgress, recordGuestAnswer, recordGuestExamResult, toggleGuestBookmark } from "./guestProgress.ts";
 const question = "90000000-0000-0000-0000-000000000040";
 const storage = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {
@@ -59,4 +60,66 @@ test("malformed local drafts fail closed instead of producing NaN timers or fore
     storage.set(key, value);
     assert.equal(loadGuestExam("bank"), null);
   }
+});
+
+test("restart and unrelated URL flags never turn a regular exam into a custom untimed exam", () => {
+  assert.equal(examConfiguration("restart=1"), "");
+  assert.equal(examConfiguration("restart=1&tracking=anything"), "");
+  assert.equal(examConfiguration("seconds=120&count=7&restart=1"), examConfiguration("count=7&seconds=120"));
+  assert.deepEqual(examBankIds("banks=a,a,%20b%20,,b", "fallback"), ["a", "b"]);
+  assert.deepEqual(examBankIds("", "fallback"), ["fallback"]);
+});
+
+test("submission barrier waits for serialized retries and failures recover per question", async () => {
+  const queue = new ExamSaveQueue();
+  await assert.rejects(queue.enqueue("a", async () => { throw new Error("offline"); }));
+  assert.equal(queue.hasFailures, true);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const events: string[] = [];
+  const retry = queue.enqueue("a", async () => { events.push("retry"); await gate; events.push("saved"); });
+  const second = queue.enqueue("b", async () => { events.push("second"); });
+  let submitted = false;
+  const barrier = queue.flush().then(() => { submitted = true; });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(submitted, false);
+  assert.equal(queue.pending, 2);
+  assert.deepEqual(events, ["retry"]);
+  release();
+  await Promise.all([retry, second, barrier]);
+  assert.deepEqual(events, ["retry", "saved", "second"]);
+  assert.equal(queue.pending, 0);
+  assert.equal(queue.hasFailures, false);
+});
+
+test("saving a different answer does not hide an unresolved failed save", async () => {
+  const queue = new ExamSaveQueue();
+  await assert.rejects(queue.enqueue("a", async () => { throw new Error("offline"); }));
+  await queue.enqueue("b", async () => undefined);
+  await queue.flush();
+  assert.equal(queue.hasFailures, true);
+});
+
+test("corrupted guest progress cannot crash learning and valid entries survive", () => {
+  storage.set("med26-guest-progress", JSON.stringify({ answers: {
+    bad: null, wrong: { selected: -1, correct: "yes", answeredAt: "invalid" },
+    [question]: { selected: 1, correct: false, answeredAt: "2026-01-01T00:00:00Z" },
+  }, bookmarks: [question, null, question] }));
+  const progress = getGuestProgress();
+  assert.deepEqual(Object.keys(progress.answers), [question]);
+  assert.deepEqual(progress.bookmarks, [question]);
+});
+
+test("guest exam results feed review without deleting skipped answers or bookmarks", () => {
+  storage.delete("med26-guest-progress");
+  recordGuestAnswer("skipped", 0, true);
+  toggleGuestBookmark(question);
+  recordGuestExamResult([
+    { questionId: question, selected: 1, isCorrect: false },
+    { questionId: "skipped", selected: null, isCorrect: false },
+  ]);
+  const progress = getGuestProgress();
+  assert.equal(progress.answers[question].correct, false);
+  assert.equal(progress.answers.skipped.correct, true);
+  assert.deepEqual(progress.bookmarks, [question]);
 });

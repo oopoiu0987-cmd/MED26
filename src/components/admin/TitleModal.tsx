@@ -50,6 +50,7 @@ export default function TitleModal({ heading, initial, withDescription, onSave, 
             className={inputCls}
             value={title}
             maxLength={200}
+            disabled={busy}
             onChange={(e) => setTitle(e.target.value)}
             autoFocus
           />
@@ -59,6 +60,8 @@ export default function TitleModal({ heading, initial, withDescription, onSave, 
             <textarea
               id={`${id}-desc`}
               className={`${inputCls} min-h-24 resize-y`}
+              maxLength={2000}
+              disabled={busy}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />

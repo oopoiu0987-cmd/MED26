@@ -9,6 +9,7 @@ import { useLearning } from '../../lib/learning';
 import { listPublicQuestions, type PublicQuestion } from '../../lib/quiz';
 import { useAsync } from '../../lib/useAsync';
 import { useRestartParam } from '../../lib/useRestartParam';
+import { useAuth } from '../../lib/auth';
 
 type Tab = 'wrong' | 'saved';
 
@@ -22,6 +23,12 @@ interface Snapshot {
  * so answering a question correctly does not remove it from the session mid-review.
  */
 export default function ReviewPage() {
+  const { bankId = '' } = useParams();
+  const { user } = useAuth();
+  return <ReviewSessionPage key={`${bankId}|${user?.id ?? 'guest'}`} />;
+}
+
+function ReviewSessionPage() {
   const { bankId = '' } = useParams();
   const bank = useAsync(() => getBank(bankId), bankId);
   const questions = useAsync(() => listPublicQuestions(bankId), bankId);

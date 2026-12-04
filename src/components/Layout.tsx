@@ -1,8 +1,8 @@
 import { backend } from "../lib/supabase";
-import { Notice } from "./admin/ui";
+import { LoadingBlock, Notice } from "./admin/ui";
 import { Link, NavLink, Outlet, Navigate, useLocation } from "react-router-dom";
 import ThemeToggle from "./ThemeToggle";
-import { useAuth } from "../lib/auth";
+import { useAcademicContext, useAuth } from "../lib/auth";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-xl px-2.5 py-2 text-xs font-medium transition sm:px-4 sm:text-sm ${
@@ -11,27 +11,36 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 const brandLogo = `${import.meta.env.BASE_URL}brand/med26-purple.png`;
 
 export default function Layout() {
-  const { isStaff, ready, user } = useAuth();
-  const { pathname } = useLocation();
-  let academicContext: { year?: string; module?: string } = {};
-  try {
-    academicContext = JSON.parse(localStorage.getItem("med26-academic-context-v2") ?? "{}");
-  } catch {
-    academicContext = {};
-  }
+  const { isStaff, ready, user, sessionError, retrySession, roleError, retryRole } = useAuth();
+  const { pathname, search } = useLocation();
+  const academicContext = useAcademicContext();
+  // Entry must remain reachable for sign-out even before academic setup or when
+  // the role service is unavailable. Callback handles its own session status.
+  let routePath = pathname;
+  try { routePath = decodeURIComponent(pathname); } catch { /* Invalid route */ }
+  routePath = routePath.replace(/\/+$/, "").toLowerCase();
+  const isAuthPage = routePath === "/entry" || routePath === "/auth/callback";
+  const isChoicePage = routePath === "/onboarding" || routePath === "/modules";
+  // Auth providers can return a standard #error fragment, replacing HashRouter's
+  // route. Route that cancellation to the callback instead of a 404/choice page.
+  const fragmentParams = new URLSearchParams(window.location.hash.slice(1));
+  const fragmentError = !window.location.hash.startsWith("#/") &&
+    ["error", "error_code", "error_description"].some((key) => fragmentParams.has(key));
+  const requireChoice = ready && user && !isStaff && !roleError && !isAuthPage && !isChoicePage;
   const needsAcademicChoice = Boolean(
-    ready && user && !isStaff && pathname !== "/onboarding" && pathname !== "/modules" && pathname !== "/auth/callback" &&
-      !academicContext.year,
+    requireChoice && !academicContext.year,
   );
   const needsModuleChoice = Boolean(
-    ready && user && !isStaff && pathname !== "/onboarding" && pathname !== "/modules" && pathname !== "/auth/callback" &&
-      academicContext.year && !academicContext.module,
+    requireChoice && academicContext.year && !academicContext.module,
   );
   const isQuiz = /\/banks\/[^/]+\/(study|exam|review|deep-dive)$/.test(
     pathname,
   );
-  if (needsAcademicChoice) return <Navigate to="/onboarding" replace state={{ from: pathname }} />;
-  if (needsModuleChoice) return <Navigate to="/modules" replace state={{ from: pathname }} />;
+  if (!backend.error && fragmentError && routePath !== "/auth/callback") {
+    return <Navigate to={`/auth/callback?${fragmentParams.toString()}`} replace />;
+  }
+  if (!backend.error && needsAcademicChoice) return <Navigate to="/onboarding" replace state={{ from: pathname + search }} />;
+  if (!backend.error && needsModuleChoice) return <Navigate to="/modules" replace state={{ from: pathname + search }} />;
   return (
     <div className="flex min-h-screen flex-col">
       <a
@@ -93,6 +102,20 @@ export default function Layout() {
       >
         {backend.error ? (
           <Notice tone="error">{backend.error}</Notice>
+        ) : sessionError && !isAuthPage ? (
+          <Notice tone="error">
+            تعذّر استعادة جلسة الحساب. تحقق من الاتصال قبل متابعة العمل حتى لا يُحفظ تقدمك كضيف.{" "}
+            <button type="button" onClick={retrySession} className="underline">إعادة المحاولة</button>{" "}
+            <Link to="/entry" className="underline">خيارات الدخول</Link>
+          </Notice>
+        ) : !ready && !isAuthPage ? (
+          <LoadingBlock label="جارٍ التحقق من تسجيل الدخول…" />
+        ) : roleError && !isAuthPage ? (
+          <Notice tone="error">
+            تعذّر التحقق من صلاحيات الحساب. تحقق من الاتصال ثم أعد المحاولة.{" "}
+            <button type="button" onClick={retryRole} className="underline">إعادة المحاولة</button>{" "}
+            <Link to="/entry" className="underline">تسجيل الخروج</Link>
+          </Notice>
         ) : (
           <Outlet key={user?.id ?? "guest"} />
         )}

@@ -145,6 +145,9 @@ export default function BankPage() {
 
       {(bank.loading || questions.loading) && <LoadingBlock />}
       {bank.error && <Notice tone="error">تعذّر تحميل بنك الأسئلة.</Notice>}
+      {questions.error && <Notice tone="error">تعذّر تحميل الأسئلة. <ActionButton size="sm" onClick={questions.reload}>إعادة المحاولة</ActionButton></Notice>}
+      {learning.error && <Notice tone="error">{learning.error}</Notice>}
+      {status.error && <Notice tone="warning">تعذّر تحميل حالة الامتحان؛ افتحه لاستئناف المحاولة المحفوظة.</Notice>}
 
       {b && (
         <div className="space-y-10">
@@ -171,9 +174,9 @@ export default function BankPage() {
             </p>
           )}
 
-          {total === 0 ? (
+          {!questions.loading && !questions.error && total === 0 ? (
             <Notice tone="warning">لا توجد أسئلة في هذا البنك بعد.</Notice>
-          ) : (
+          ) : total > 0 ? (
             <section aria-label="أنماط الاختبار" className="grid gap-4 sm:grid-cols-2">
               <ModeCard
                 title="وضع الدراسة"
@@ -189,7 +192,7 @@ export default function BankPage() {
                     confirm: studyUnfinished
                       ? {
                           title: 'بدء التدريب من جديد؟',
-                          message: 'سيُحذف تقدم الدراسة وإجابات هذا البنك فقط، ثم تبدأ جولة جديدة. لن تتأثر نتائج الامتحانات أو المواد أو العلامات المحفوظة.',
+                          message: 'ستبدأ جولة تدريب جديدة دون إجابات معروضة مسبقاً. لن يُحذف تقدمك أو إحصاءاتك أو العلامات المحفوظة؛ إجابات الجولة الجديدة تحدّث تقدمك كالمعتاد.',
                         }
                       : undefined,
                   },
@@ -217,7 +220,7 @@ export default function BankPage() {
                           confirm: {
                             title: 'بدء الامتحان من جديد؟',
                             message:
-                              'الامتحان المفتوح سيُغلق وتُحفظ إجاباته في السجل، ثم يبدأ امتحان جديد بمؤقت جديد.',
+                              user ? 'الامتحان المفتوح سيُغلق وتُحفظ إجاباته في السجل، ثم يبدأ امتحان جديد بمؤقت جديد.' : 'ستُستبدل مسودة الامتحان وإجاباتها في هذا المتصفح بامتحان جديد. لن يُحذف تقدم الدراسة أو الأسئلة المحفوظة.',
                           },
                         },
                       ]
@@ -252,7 +255,7 @@ export default function BankPage() {
                 ]}
               />
             </section>
-          )}
+          ) : null}
 
           {user && total > 0 && (
             <section aria-labelledby="exam-history-heading" className="space-y-4">

@@ -1,8 +1,11 @@
 import { supabase } from './supabase';
 import { validatePdf } from './pdfRules';
+import { UserError } from './errors';
+import { edgeFailure } from './aiRequestErrors';
 import { retryCountdown } from '../../supabase/functions/ai-import/core';
 import type { DraftQuestion } from './questionImport';
 export { explanation as aiExplanation } from '../../supabase/functions/ai-import/core';
+export { reviewShape } from '../../supabase/functions/ai-import/core';
 export type { AiQuestion } from '../../supabase/functions/ai-import/core';
 import type { AiQuestion } from '../../supabase/functions/ai-import/core';
 export interface ReviewQuestion extends AiQuestion {
@@ -75,8 +78,23 @@ const errors: Record<string, string> = {
   batch_busy: 'هذا الجزء قيد المعالجة. انتظر حتى تنتهي المهلة ثم استأنف.',
   source_changed: 'تغيّر الملف الأصلي. ألغِ المهمة وابدأ مجدداً.',
   unpublish_before_import: 'ألغِ نشر البنك أولاً قبل استيراد أسئلة الذكاء الاصطناعي.',
+  model_unavailable: 'لا يتوفر نموذج Flash مناسب في قائمة Gemini الحالية. تحقق من النماذج والحصة المجانية دون تفعيل الفوترة.',
+  provider_invalid_response: 'استجابة مزوّد الذكاء الاصطناعي غير صالحة. النتائج المكتملة محفوظة.',
+  function_unavailable: 'خدمة الاستيراد غير منشورة أو غير متاحة. تواصل مع المشرف.',
+  invalid_request: 'إعدادات الطلب غير صالحة. تحقق من المصدر وعدد الأسئلة وأرقام صفحات مفتاح الإجابات.',
+  invalid_json: 'تعذّر قراءة الاستجابة. النتائج المكتملة محفوظة؛ تحقق من المهمة قبل الاستئناف.',
+  invalid_source_page: 'أرجع الذكاء الاصطناعي سؤالاً خارج نطاق الصفحات المطلوب؛ لم يُحفظ الجزء.',
+  invalid_answer: 'أرجع الذكاء الاصطناعي إجابة غير صالحة؛ لم يُحفظ الجزء.',
+  explanation_limit: 'تجاوز شرح أحد الأسئلة الحد المسموح؛ لم يُحفظ الجزء. استأنف بدفعات أصغر.',
+  lease_lost: 'انتهى قفل المعالجة قبل تأكيد الحفظ. حدّث المهمة قبل إعادة المحاولة.',
+  not_found: 'لم تُعثر على المهمة المحفوظة أو لا تملكها.',
+  not_pending: 'المهمة ليست قيد المعالجة. حدّث حالتها.',
+  recovery_not_needed: 'لا تحتاج المهمة إلى استرداد الآن. حدّث حالتها ثم استأنف.',
+  invalid_review: 'بيانات المراجعة غير صالحة أو كبيرة جداً؛ لم تُحفظ.',
+  import_failed: 'تعذّر اعتماد الأسئلة. النتائج محفوظة؛ تحقق من اكتمال السؤال والإجابة وحالة نشر البنك.',
+  save_failed: 'تعذّر حفظ المراجعة. لا تغلق النافذة قبل إعادة المحاولة.',
 };
-export class AiRequestError extends Error {
+export class AiRequestError extends UserError {
   constructor(
     public code: string,
     public retryAfter = 0,
@@ -87,29 +105,22 @@ export class AiRequestError extends Error {
 }
 export async function aiRequest<T>(body: Record<string, unknown>): Promise<T> {
   if (!supabase) throw new AiRequestError('server_configuration');
-  const { data, error } = await supabase.functions.invoke('ai-import', { body });
+  const { data: auth, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !auth.session || auth.session.user.is_anonymous) throw new AiRequestError('unauthorized');
+  const { data, error } = await supabase.functions.invoke('ai-import', {
+    body, headers: { Authorization: `Bearer ${auth.session.access_token}` },
+  });
   if (error) {
-    let code = 'network_error';
-    let retryAfter = 0;
-    try {
-      const result = await error.context?.json();
-      code = result?.error ?? code;
-      retryAfter = Number(result?.retryAfter) || 0;
-    } catch {
-      /* No private error logging. */
-    }
-    const platformCode = error.context?.headers?.get('sb-error-code');
-    if (platformCode === 'WORKER_LIMIT' || platformCode === 'WORKER_RESOURCE_LIMIT')
-      code = 'hosted_runtime_limit';
-    else if (platformCode === 'IDLE_TIMEOUT') code = 'hosted_request_timeout';
+    const { code, retryAfter } = await edgeFailure(error);
     throw new AiRequestError(code, retryAfter);
   }
   if (data?.error) throw new AiRequestError(data.error, data.retryAfter);
+  if (!data || typeof data !== 'object') throw new AiRequestError('invalid_output');
   return data as T;
 }
 export async function uploadAiPdf(bankId: string, file: File) {
   const problem = validatePdf(file);
-  if (problem) throw new Error(problem);
+  if (problem) throw new UserError(problem);
   if (!supabase) throw new AiRequestError('server_configuration');
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) throw new AiRequestError('unauthorized');
@@ -148,12 +159,13 @@ export async function approveAiQuestions(jobId: string, drafts: DraftQuestion[])
     })),
   });
   if (error) throw new AiRequestError(errors[error.message] ? error.message : 'import_failed');
-  return Number(data);
+  if (typeof data !== 'number' || !Number.isInteger(data) || data < 0) throw new AiRequestError('persistence_error');
+  return data;
 }
 export async function saveAiReview(jobId: string, questions: ReviewQuestion[]) {
   if (!supabase) throw new AiRequestError('server_configuration');
   const { error } = await supabase.rpc('ai_import_save_review', { p_job: jobId, p_review: questions });
-  if (error) throw new AiRequestError('save_failed');
+  if (error) throw new AiRequestError(errors[error.message] ? error.message : 'save_failed');
 }
 
 export async function aiSourceUrl(job: AiStatus['job']) {

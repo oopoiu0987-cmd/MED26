@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import Modal from '../Modal';
 import ConfirmDialog from '../ConfirmDialog';
 import { describeError } from '../../lib/errors';
@@ -24,6 +24,8 @@ interface Props {
 
 export default function JsonImportModal({ bankId, currentCount, onImported, onClose }: Props) {
   const id = useId();
+  const fileReadVersion = useRef(0);
+  const [reading, setReading] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [mode, setMode] = useState<'append' | 'replace'>('append');
@@ -32,27 +34,31 @@ export default function JsonImportModal({ bankId, currentCount, onImported, onCl
   const [confirmReplace, setConfirmReplace] = useState(false);
 
   const onFile = async (file: File | undefined) => {
+    const version = ++fileReadVersion.current;
     setError(null);
     setResult(null);
+    setReading(false);
+    setFileName(null);
     if (!file) return;
     setFileName(file.name);
     if (file.size > IMPORT_LIMITS.maxBytes) {
       setError('حجم الملف يتجاوز 5 ميغابايت.');
       return;
     }
+    setReading(true);
     try {
       const text = await file.text();
-      setResult(parseQuestionJson(text, file.size));
+      if (version === fileReadVersion.current) setResult(parseQuestionJson(text, file.size));
     } catch (err) {
       console.error(err);
-      setError('تعذّرت قراءة الملف.');
-    }
+      if (version === fileReadVersion.current) setError('تعذّرت قراءة الملف.');
+    } finally { if (version === fileReadVersion.current) setReading(false); }
   };
 
-  const canImport = Boolean(result && result.issues.length === 0 && result.questions.length > 0) && !busy;
+  const canImport = Boolean(result && result.issues.length === 0 && result.questions.length > 0) && !busy && !reading;
 
   const doImport = async () => {
-    if (!result) return;
+    if (!result || !canImport) return;
     setConfirmReplace(false);
     setBusy(true);
     setError(null);
@@ -90,6 +96,7 @@ export default function JsonImportModal({ bankId, currentCount, onImported, onCl
           </details>
         </div>
 
+        {reading && <Notice tone="warning">جارٍ قراءة الملف…</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
 
         {result && (
@@ -149,16 +156,18 @@ export default function JsonImportModal({ bankId, currentCount, onImported, onCl
               <label className="flex items-start gap-3 text-sm">
                 <input
                   type="radio"
+                  disabled={busy}
                   name={`${id}-mode`}
                   checked={mode === 'append'}
                   onChange={() => setMode('append')}
                   className="mt-1 accent-[rgb(var(--accent))]"
                 />
-                <span>إضافة الأسئلة إلى الأسئلة الحالية ({currentCount})</span>
+                <span>إضافة الأسئلة إلى الأسئلة الحالية ({currentCount}، بما فيها المؤرشفة)</span>
               </label>
               <label className="flex items-start gap-3 text-sm">
                 <input
                   type="radio"
+                  disabled={busy}
                   name={`${id}-mode`}
                   checked={mode === 'replace'}
                   onChange={() => setMode('replace')}
@@ -190,7 +199,7 @@ export default function JsonImportModal({ bankId, currentCount, onImported, onCl
       {confirmReplace && (
         <ConfirmDialog
           title="استبدال الأسئلة؟"
-          message={`سيتم حذف ${currentCount} سؤالاً حالياً نهائياً، مع تقدم الطلاب وإشاراتهم المرجعية المرتبطة بها، ثم إضافة ${
+          message={`سيتم حذف ${currentCount} سؤالاً حالياً نهائياً (بما فيها المؤرشفة)، مع تقدم الطلاب وإشاراتهم المرجعية المرتبطة بها، ثم إضافة ${
             result?.questions.length ?? 0
           } سؤالاً من الملف. لا يمكن التراجع عن هذا الإجراء.`}
           confirmLabel="استبدال"
