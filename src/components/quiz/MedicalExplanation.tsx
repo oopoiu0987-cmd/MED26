@@ -3,27 +3,22 @@ interface Props {
   className?: string;
 }
 
-/** Arabic explanations stay RTL even when a medical name is their first word.
- * Legacy English explanations retain automatic direction. No text is rewritten.
- */
+/** Keep Arabic lines RTL and English lines LTR without rewriting medical text. */
 export default function MedicalExplanation({ text, className = '' }: Props) {
-  const arabic = /\p{Script=Arabic}/u.test(text);
-  const parts = arabic ? text.split(/([A-Za-z][A-Za-z0-9]*(?:[ /+\-][A-Za-z0-9]+)*)/g) : [text];
+  const lines = text.split('\n');
   return (
-    <p
-      dir={arabic ? 'rtl' : 'auto'}
-      lang={arabic ? 'ar' : undefined}
-      className={`medical-copy whitespace-pre-line ${className}`}
-    >
-      {parts.map((part, i) =>
-        arabic && i % 2 ? (
-          <bdi key={i} dir="ltr">
-            {part}
-          </bdi>
-        ) : (
-          part
-        ),
-      )}
+    <p className={`medical-copy ${className}`}>
+      {lines.map((line, index) => {
+        const arabic = /\p{Script=Arabic}/u.test(line);
+        const parts = arabic ? line.split(/([A-Za-z][A-Za-z0-9]*(?:[ /+\-][A-Za-z0-9]+)*)/g) : [line];
+        return (
+          <span key={index} dir={arabic ? 'rtl' : 'ltr'} lang={arabic ? 'ar' : undefined} className="block whitespace-pre-line">
+            {parts.map((part, partIndex) =>
+              arabic && partIndex % 2 ? <bdi key={partIndex} dir="ltr">{part}</bdi> : part,
+            )}
+          </span>
+        );
+      })}
     </p>
   );
 }
