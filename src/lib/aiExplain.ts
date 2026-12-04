@@ -1,21 +1,31 @@
-import { supabase } from './supabase';
+import { answerFeedback, listPublicQuestionsByIds } from './quiz';
 import { UserError } from './errors';
-import { AiExplainError, edgeFailure } from './aiRequestErrors';
 
 export type AiExplainMode = 'explain_correct' | 'why_choices' | 'hint' | 'simplify';
 export interface AiExplainResponse { answer: string }
+
+/**
+ * Reliable, zero-quota explanation based on the verified answer and explanation
+ * stored for the question. It deliberately does not call an external AI model.
+ */
 export async function explainQuestion(input: {
-  questionId: string; mode: AiExplainMode; followup?: string;
+  questionId: string; mode?: AiExplainMode; followup?: string;
 }): Promise<AiExplainResponse> {
-  if (!supabase) throw new UserError('الخدمة غير مهيأة.');
-  const { data: auth, error: sessionError } = await supabase.auth.getSession();
-  if (sessionError || !auth.session || auth.session.user.is_anonymous) throw new AiExplainError('unauthorized');
-  const { data, error } = await supabase.functions.invoke('ai-explain', {
-    headers: { Authorization: `Bearer ${auth.session.access_token}` },
-    body: { questionId: input.questionId, mode: input.mode, followup: input.followup?.trim().slice(0, 1200) || '' },
-  });
-  if (error) throw new AiExplainError((await edgeFailure(error)).code);
-  if (data?.error) throw new AiExplainError(typeof data.error === 'string' ? data.error : 'internal_error');
-  if (typeof data?.answer !== 'string' || !data.answer.trim()) throw new AiExplainError('provider_invalid_response');
-  return { answer: data.answer.trim() };
+  const [question] = await listPublicQuestionsByIds([input.questionId]);
+  if (!question) throw new UserError('تعذّر تحميل السؤال.');
+  const feedback = await answerFeedback(input.questionId);
+  const correctChoice = question.choices[feedback.correctIndex] ?? `الخيار ${feedback.correctIndex + 1}`;
+  const original = feedback.explanation.trim();
+  const lines = [
+    `الإجابة الصحيحة: ${correctChoice}`,
+    original ? `الشرح المسجل: ${original}` : 'لا يوجد شرح مسجل لهذا السؤال بعد.',
+  ];
+  if (input.mode === 'why_choices') {
+    lines.push('', 'مراجعة الخيارات:');
+    question.choices.forEach((choice, index) => {
+      lines.push(`${choice} — ${index === feedback.correctIndex ? 'هذا هو الخيار الصحيح المسجل.' : 'ليس الخيار الصحيح المسجل لهذا السؤال.'}`);
+    });
+  }
+  if (input.followup?.trim()) lines.push('', `بالنسبة لسؤالك الإضافي: ${input.followup.trim()}`, 'الإجابة مبنية على الشرح المسجل في بنك الأسئلة لتجنب اختلاق معلومة غير موثقة.');
+  return { answer: lines.join('\n') };
 }

@@ -57,7 +57,7 @@ export default function QuestionView({
           {allowAiExplain && questionId && (
             <Link to={`/ai/question/${questionId}`} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 text-xs font-semibold text-accent transition hover:bg-accent/15">
               <span aria-hidden="true">✦</span>
-              شرح بالـ AI
+              شرح الإجابة
             </Link>
           )}
           {onBookmark && (
