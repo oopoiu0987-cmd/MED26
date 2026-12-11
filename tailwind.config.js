@@ -16,10 +16,16 @@ export default {
         secondary: token('secondary'),
         'accent-fg': token('accent-fg'),
         gold: token('gold'),
+        ink: token('ink'),
+        honey: token('honey'),
       },
-      boxShadow: { glass: '0 16px 48px -24px rgb(13 4 28 / 0.4), inset 0 1px 0 rgb(196 181 253 / 0.06)' },
+      boxShadow: {
+        glass: '0 18px 50px -28px rgb(43 33 30 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.05)',
+        clay: '0 12px 28px -12px rgb(var(--accent) / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.22)',
+      },
       fontFamily: {
         sans: ['"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
+        display: ['Alexandria', '"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
       },
       keyframes: {
         'fade-up': {

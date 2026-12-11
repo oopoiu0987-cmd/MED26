@@ -2,32 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ميد٢٦: charcoal / petrol / terracotta identity with a real light mode. */
+/* ميد٢٦: «طين» identity — terracotta, espresso, honey and warm sand. No green. */
 :root {
-  --bg: 235 235 231;
-  --surface: 247 247 243;
-  --fg: 52 58 59;
-  --muted: 99 108 108;
-  --border: 205 211 209;
-  --accent: 124 65 55;
-  --accent-fg: 255 249 243;
-  --gold: 165 99 72;
-  --secondary: 62 92 92;
-  --accent-end: 155 84 69;
+  --bg: 245 239 231;
+  --surface: 255 253 249;
+  --fg: 33 28 27;
+  --muted: 98 88 83;
+  --border: 228 217 204;
+  --accent: 170 82 57;
+  --accent-fg: 255 251 247;
+  --gold: 150 94 30;
+  --secondary: 43 33 30;
+  --accent-end: 196 110 80;
+  --ink: 43 33 30;
+  --honey: 224 164 88;
   color-scheme: light;
 }
 
 :root.dark {
-  --bg: 26 30 34;
-  --surface: 38 45 50;
-  --fg: 241 239 232;
-  --muted: 181 188 188;
-  --border: 72 84 88;
-  --accent: 139 78 66;
-  --accent-fg: 249 242 235;
-  --gold: 205 145 113;
-  --secondary: 69 91 92;
-  --accent-end: 174 103 86;
+  --bg: 22 18 17;
+  --surface: 33 28 26;
+  --fg: 243 236 227;
+  --muted: 190 178 170;
+  --border: 68 58 54;
+  --accent: 170 82 57;
+  --accent-fg: 255 251 247;
+  --gold: 226 168 96;
+  --secondary: 52 42 38;
+  --accent-end: 214 130 98;
+  --ink: 43 33 30;
+  --honey: 224 164 88;
   color-scheme: dark;
 }
 
@@ -57,12 +61,11 @@
 }
 
 @layer base {
-  body { background-image: radial-gradient(ellipse at 80% 0%, rgb(var(--accent) / .045), transparent 48%); }
+  body { background-image: radial-gradient(ellipse at 85% -10%, rgb(var(--accent) / .07), transparent 45%), radial-gradient(ellipse at 0% 100%, rgb(var(--honey) / .06), transparent 40%); }
   ::selection { background: rgb(var(--accent) / .25); }
   button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   button:not(:disabled):active, a:active { transform: translateY(1px); }
   button, a { touch-action: manipulation; }
-  button { backdrop-filter: blur(12px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .18); }
   button:disabled { transform: none; }
 }
 @layer components {
@@ -73,7 +76,7 @@
   .explanation-panel { border-inline-start: 3px solid rgb(var(--accent)); background: rgb(var(--accent) / .045); }
 }
 .landing { overflow: clip; }
-.hero-title { font-size: clamp(2rem, 3.3vw, 3.1rem); line-height: 1.7; letter-spacing: -.025em; }
+.hero-title { font-family: Alexandria, 'IBM Plex Sans Arabic', system-ui, sans-serif; font-size: clamp(2.2rem, 4.3vw, 3.9rem); line-height: 1.35; letter-spacing: -.01em; }
 .brand-logo { display: block; width: 112px; height: auto; }
 .brand-backdrop { overflow: hidden; z-index: 0; }
   .brand-light { position: absolute; width: 75%; height: 75%; inset-inline-end: -12%; top: -2%; background: radial-gradient(ellipse, #a35e6c22, transparent 68%); filter: blur(24px); }
@@ -98,6 +101,13 @@
 }
 @layer components {
   .glass-panel { @apply border border-border/80 bg-surface/90 shadow-glass; }
+  .font-display { font-family: Alexandria, 'IBM Plex Sans Arabic', system-ui, sans-serif; }
+  .btn-knob { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; flex-shrink: 0; border-radius: 999px; background: rgb(255 248 240); color: rgb(var(--accent)); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+  a:hover > .btn-knob, button:hover > .btn-knob { transform: translateX(-4px); }
+  .nav-pill { @apply inline-flex min-h-11 items-center rounded-full px-3 py-2 text-xs font-medium transition sm:px-4 sm:text-sm; }
+  .hero-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 2.5rem; background: rgb(var(--ink)); color: rgb(246 237 227); }
+  .hero-card::before { content: ""; position: absolute; z-index: -1; width: 34rem; height: 34rem; inset-inline-end: -10rem; bottom: -16rem; border-radius: 50%; border: 1px solid rgb(246 237 227 / .09); box-shadow: 0 0 0 5rem rgb(246 237 227 / .025), 0 0 0 10rem rgb(246 237 227 / .02); }
+  .hero-card::after { content: ""; position: absolute; z-index: -1; width: 30rem; height: 30rem; inset-inline-start: -8rem; top: -12rem; border-radius: 50%; background: radial-gradient(circle, rgb(var(--accent) / .35), transparent 65%); filter: blur(30px); }
   .quiz-sticky { @apply sticky top-16 z-10 rounded-2xl border border-border bg-bg/95 p-4 backdrop-blur-xl; }
   .tree-growth-stage { display: inline-block; transform-origin: 50% 100%; transition: transform 900ms cubic-bezier(.2,.8,.2,1), filter 900ms ease; }
   .tree-growth-0 { transform: scale(.72) translateY(12px); filter: saturate(.8); }

@@ -4,12 +4,12 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 type Variant = 'primary' | 'secondary' | 'ghost';
 
 const base =
-  'inline-flex items-center justify-center gap-2 min-h-12 rounded-xl font-semibold transition-[transform,box-shadow,background-color,border-color,color] duration-300 ease-out disabled:cursor-not-allowed disabled:opacity-50 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0';
+  'inline-flex items-center justify-center gap-2.5 min-h-12 rounded-full font-semibold transition-[transform,box-shadow,background-color,border-color,color] duration-300 ease-out disabled:cursor-not-allowed disabled:opacity-50 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-px motion-safe:active:scale-[.98]';
 
 const variants: Record<Variant, string> = {
-  primary: 'border border-gold/70 bg-gold text-secondary shadow-lg shadow-gold/20 hover:bg-gold/90 hover:shadow-xl hover:shadow-gold/30',
-  secondary: 'border border-border bg-surface text-fg shadow-sm hover:border-accent/60 hover:bg-accent/[0.04] hover:text-accent hover:shadow-md',
-  ghost: 'text-muted hover:bg-accent/[0.06] hover:text-fg',
+  primary: 'border border-accent bg-accent text-accent-fg shadow-clay hover:shadow-[0_16px_34px_-12px_rgb(var(--accent)/0.85)]',
+  secondary: 'border-[1.5px] border-fg/80 bg-transparent text-fg hover:bg-fg hover:text-bg',
+  ghost: 'text-muted hover:bg-accent/[0.08] hover:text-fg',
 };
 
 const sizes = 'px-7 py-3 text-base';

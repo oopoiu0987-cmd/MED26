@@ -6,8 +6,8 @@ export const inputCls =
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
 const variants: Record<Variant, string> = {
-  primary: 'border border-gold/70 bg-gold text-secondary shadow-md shadow-gold/20 backdrop-blur-xl hover:bg-gold/90 hover:shadow-lg hover:shadow-gold/30',
-  secondary: 'border border-border/80 bg-surface/60 text-fg shadow-sm backdrop-blur-xl hover:border-accent/60 hover:bg-accent/[0.04] hover:text-accent hover:shadow-md',
+  primary: 'border border-accent bg-accent text-accent-fg shadow-clay hover:shadow-[0_14px_30px_-12px_rgb(var(--accent)/0.85)]',
+  secondary: 'border border-border bg-surface text-fg shadow-sm hover:border-fg/70 hover:shadow-md',
   danger: 'border border-red-500/40 bg-red-500/10 text-red-700 shadow-sm backdrop-blur-xl hover:bg-red-500/15 hover:shadow-md dark:text-red-300',
   ghost: 'border border-transparent bg-surface/30 text-muted backdrop-blur-xl hover:bg-surface/70 hover:text-fg hover:shadow-sm',
 };
@@ -23,7 +23,7 @@ export function ActionButton({
     <button
       {...rest}
       type={type}
-      className={`inline-flex items-center justify-center gap-2 min-h-10 rounded-xl font-semibold transition-[transform,box-shadow,background-color,border-color,color] duration-300 ease-out motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`inline-flex items-center justify-center gap-2 min-h-10 rounded-full font-semibold transition-[transform,box-shadow,background-color,border-color,color] duration-300 ease-out motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 ${
         size === 'sm' ? 'px-4 py-2 text-xs' : 'px-5 py-2.5 text-sm'
       } ${variants[variant]} ${className}`}
     />

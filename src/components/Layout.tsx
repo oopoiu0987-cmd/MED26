@@ -5,9 +5,7 @@ import ThemeToggle from "./ThemeToggle";
 import { useAcademicContext, useAuth } from "../lib/auth";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex min-h-11 items-center rounded-xl px-2.5 py-2 text-xs font-medium transition sm:px-4 sm:text-sm ${
-    isActive ? "bg-accent/10 text-accent" : "text-muted hover:text-fg"
-  }`;
+  `nav-pill ${isActive ? "bg-fg text-bg shadow-sm" : "text-muted hover:bg-surface hover:text-fg"}`;
 const brandLogo = `${import.meta.env.BASE_URL}brand/med26-charcoal.png`;
 
 export default function Layout() {
@@ -61,8 +59,8 @@ export default function Layout() {
       >
         تخطي إلى المحتوى
       </a>
-      <header className="sticky top-0 z-20 border-b border-border/70 bg-bg/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-20 px-3 pt-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 rounded-[2rem] border border-border/80 bg-surface/85 py-2 pe-2 ps-4 shadow-glass backdrop-blur-xl sm:rounded-full">
           <Link
             to="/"
             className="flex items-center gap-3"
@@ -75,14 +73,11 @@ export default function Layout() {
               height="850"
               className="brand-logo"
             />
-            <span className="hidden text-sm text-muted sm:inline">
-              التعليم الطبي
-            </span>
           </Link>
           <div className="flex items-center gap-2">
             <nav
               aria-label="التنقل الرئيسي"
-              className="flex items-center gap-1"
+              className="flex flex-wrap items-center gap-0.5 rounded-full bg-bg/80 p-1"
             >
               <NavLink to="/dashboard" className={navClass}>
                 مساحتي
@@ -133,9 +128,8 @@ export default function Layout() {
         )}
       </main>
 
-      <footer className="border-t border-border/70 py-6 text-center text-xs text-muted">
-        <span dir="rtl">© ميد٢٦</span>
-        <span className="mx-3 text-border">/</span>
+      <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-8 text-xs text-muted sm:px-6 lg:px-8">
+        <span dir="rtl">© ميد٢٦ — جامعة جازان</span>
         <span>مساحتك للتعلّم الطبي</span>
       </footer>
     </div>
