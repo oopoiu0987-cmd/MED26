@@ -2,32 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
-/* MED26 — Burgundy editorial: calm, premium medical learning. */
+/* MED26 — Clinical Aurora: cinematic medical learning, not a static dashboard. */
 :root {
-  --bg: 250 247 246;
-  --surface: 255 252 251;
-  --fg: 53 25 35;
-  --muted: 110 83 91;
-  --border: 225 207 214;
-  --accent: 125 45 66;
-  --accent-fg: 255 248 249;
-  --gold: 173 117 64;
-  --secondary: 159 91 111;
-  --accent-end: 159 91 111;
+  --bg: 244 247 250;
+  --surface: 255 255 255;
+  --fg: 16 27 43;
+  --muted: 89 108 126;
+  --border: 203 218 227;
+  --accent: 0 112 120;
+  --accent-fg: 246 255 255;
+  --gold: 188 126 55;
+  --secondary: 84 75 180;
+  --accent-end: 84 75 180;
   color-scheme: light;
 }
 
 :root.dark {
-  --bg: 25 12 19;
-  --surface: 45 22 32;
-  --fg: 250 239 243;
-  --muted: 194 163 174;
-  --border: 91 53 68;
-  --accent: 205 108 132;
-  --accent-fg: 45 13 24;
-  --gold: 232 177 105;
-  --secondary: 175 125 167;
-  --accent-end: 175 125 167;
+  --bg: 8 14 28;
+  --surface: 17 27 48;
+  --fg: 238 247 252;
+  --muted: 157 178 196;
+  --border: 48 70 96;
+  --accent: 53 218 199;
+  --accent-fg: 5 30 34;
+  --gold: 245 184 92;
+  --secondary: 151 128 255;
+  --accent-end: 151 128 255;
   color-scheme: dark;
 }
 
