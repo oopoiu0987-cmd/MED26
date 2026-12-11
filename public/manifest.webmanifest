@@ -1,7 +1,7 @@
 {
-  "name": "ميد٢٦ — التعليم الطبي",
-  "short_name": "ميد٢٦",
-  "description": "منصة ميد٢٦ للمواد والتدريبات الطبية",
+  "name": "Med26",
+  "short_name": "Med26",
+  "description": "Med26 — منصة التعلّم والتدريبات الطبية",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
