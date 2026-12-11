@@ -112,7 +112,12 @@ export default function Layout() {
         className={`mx-auto w-full flex-1 px-4 py-8 outline-none sm:px-6 sm:py-12 lg:px-8 ${isQuiz ? "max-w-7xl" : "max-w-7xl"}`}
       >
         {backend.error ? (
-          <Notice tone="error">{backend.error}</Notice>
+          <>
+            <Notice tone="error">{backend.error}</Notice>
+            <div className="mt-8">
+              <Outlet key={user?.id ?? "guest"} />
+            </div>
+          </>
         ) : sessionError && !isAuthPage ? (
           <Notice tone="error">
             تعذّر استعادة جلسة الحساب. تحقق من الاتصال قبل متابعة العمل حتى لا يُحفظ تقدمك كضيف.{" "}
