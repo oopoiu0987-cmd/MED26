@@ -8,7 +8,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-xl px-2.5 py-2 text-xs font-medium transition sm:px-4 sm:text-sm ${
     isActive ? "bg-accent/10 text-accent" : "text-muted hover:text-fg"
   }`;
-const brandLogo = `${import.meta.env.BASE_URL}brand/med26-charcoal.png`;
+const brandLogo = `${import.meta.env.BASE_URL}brand/med26-burgundy.png`;
 
 export default function Layout() {
   const { isStaff, ready, user, sessionError, retrySession, roleError, retryRole } = useAuth();
@@ -70,12 +70,12 @@ export default function Layout() {
           >
             <img
               src={brandLogo}
-              alt="ميد٢٦ — Jazan University"
+              alt="ميد٢٦ — منصة التعلّم الطبي"
               width="1850"
               height="850"
               className="brand-logo"
             />
-            <span className="hidden text-sm font-semibold tracking-wide text-muted sm:inline">التعليم الطبي <span className="mx-2 text-accent/70">/</span> Clinical Aurora</span>
+            <span className="hidden text-sm font-semibold tracking-wide text-muted sm:inline">منصة التعلّم الطبي <span className="mx-2 text-accent/70">/</span> ميد٢٦</span>
           </Link>
           <div className="flex items-center gap-2">
             <nav
