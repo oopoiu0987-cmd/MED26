@@ -61,8 +61,8 @@ export default function Layout() {
       >
         تخطي إلى المحتوى
       </a>
-      <header className="sticky top-0 z-20 border-b border-border/70 bg-bg/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-20 border-b border-border/60 bg-bg/70 backdrop-blur-xl">
+        <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link
             to="/"
             className="flex items-center gap-3"
@@ -75,9 +75,7 @@ export default function Layout() {
               height="850"
               className="brand-logo"
             />
-            <span className="hidden text-sm text-muted sm:inline">
-              التعليم الطبي
-            </span>
+            <span className="hidden text-sm font-semibold tracking-wide text-muted sm:inline">التعليم الطبي <span className="mx-2 text-accent/70">/</span> Clinical Aurora</span>
           </Link>
           <div className="flex items-center gap-2">
             <nav
@@ -102,6 +100,7 @@ export default function Layout() {
                 الدخول
               </NavLink>
             </nav>
+            <span className="hidden rounded-full border border-accent/20 bg-accent/10 px-3 py-1.5 text-[10px] font-bold text-accent sm:inline">نسخة تجريبية</span>
             <ThemeToggle />
           </div>
         </div>
@@ -110,7 +109,7 @@ export default function Layout() {
       <main
         id="main-content"
         tabIndex={-1}
-        className={`mx-auto w-full flex-1 px-4 py-8 outline-none sm:px-6 sm:py-12 lg:px-8 ${isQuiz ? "max-w-7xl" : "max-w-6xl"}`}
+        className={`mx-auto w-full flex-1 px-4 py-8 outline-none sm:px-6 sm:py-12 lg:px-8 ${isQuiz ? "max-w-7xl" : "max-w-7xl"}`}
       >
         {backend.error ? (
           <Notice tone="error">{backend.error}</Notice>
@@ -133,10 +132,12 @@ export default function Layout() {
         )}
       </main>
 
-      <footer className="border-t border-border/70 py-6 text-center text-xs text-muted">
+      <footer className="border-t border-border/60 bg-surface/20 py-8 text-center text-xs text-muted">
         <span dir="rtl">© ميد٢٦</span>
         <span className="mx-3 text-border">/</span>
         <span>مساحتك للتعلّم الطبي</span>
+        <span className="mx-3 text-border">/</span>
+        <span className="text-accent/80">تعلّم بقصة، وتقدّم بأثر</span>
       </footer>
     </div>
   );
